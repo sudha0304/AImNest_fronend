@@ -1,0 +1,26 @@
+name: almnest_app
+description: A Flutter application for AlmNest with authentication features.
+publish_to: 'none' 
+
+environment:
+  sdk: ">=2.12.0 <3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  animated_text_kit: ^4.2.1
+  provider: ^6.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/your_logo.png  # Replace with your actual logo path
+  fonts:
+    - family: YourFontFamily
+      fonts:
+        - asset: assets/fonts/YourFont.ttf  # Replace with your actual font path
