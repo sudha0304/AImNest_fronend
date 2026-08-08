@@ -22,7 +22,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _bio = '';
 
   // ==========================================================
-  // OPEN EDIT PROFILE
+  // EDIT PROFILE
   // ==========================================================
 
   Future<void> _openEditProfile() async {
@@ -56,6 +56,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // ==========================================================
+  // BUILD
+  // ==========================================================
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
@@ -66,8 +70,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final ThemeData theme = Theme.of(context);
 
         final Color backgroundColor = theme.scaffoldBackgroundColor;
-
-        final Color cardColor = theme.cardColor;
 
         final Color primaryText = isDarkMode
             ? Colors.white
@@ -84,11 +86,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // APP BAR
           // ==================================================
           appBar: AppBar(
-            backgroundColor:
-                theme.appBarTheme.backgroundColor ?? backgroundColor,
-
+            backgroundColor: backgroundColor,
             elevation: 0,
-
             centerTitle: true,
 
             iconTheme: const IconThemeData(color: Color(0xff6C3BFF)),
@@ -105,244 +104,182 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // ==================================================
           // BODY
           // ==================================================
-          body: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
 
-            padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
 
-            child: Column(
-              children: [
-                const SizedBox(height: 20),
-
-                // =================================================
-                // PROFILE IMAGE
-                // =================================================
-                Stack(
-                  clipBehavior: Clip.none,
-
-                  children: [
-                    Container(
-                      width: 110,
-                      height: 110,
-
-                      decoration: BoxDecoration(
-                        color: isDarkMode
-                            ? const Color(0xff27223D)
-                            : const Color(0xffEEE8FF),
-                        shape: BoxShape.circle,
-                      ),
-
-                      child: const Icon(
-                        Icons.person,
-                        size: 60,
-                        color: Color(0xff6C3BFF),
-                      ),
-                    ),
-
-                    Positioned(
-                      right: -2,
-                      bottom: -2,
-
-                      child: Container(
-                        width: 36,
-                        height: 36,
-
+              child: Column(
+                children: [
+                  // ==================================================
+                  // PROFILE AVATAR
+                  // ==================================================
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 110,
+                        height: 110,
                         decoration: BoxDecoration(
-                          color: const Color(0xff6C3BFF),
+                          color: isDarkMode
+                              ? const Color(0xff27223D)
+                              : const Color(0xffEEE8FF),
                           shape: BoxShape.circle,
-                          border: Border.all(color: backgroundColor, width: 3),
                         ),
-
                         child: const Icon(
-                          Icons.camera_alt_rounded,
-                          color: Colors.white,
-                          size: 18,
+                          Icons.person,
+                          size: 60,
+                          color: Color(0xff6C3BFF),
                         ),
+                      ),
+
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(0xff6C3BFF),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: backgroundColor,
+                              width: 3,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // ==================================================
+                  // NAME
+                  // ==================================================
+                  Text(
+                    _name,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: primaryText,
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  // ==================================================
+                  // EMAIL
+                  // ==================================================
+                  Text(
+                    _email,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: secondaryText, fontSize: 16),
+                  ),
+
+                  // ==================================================
+                  // BIO
+                  // ==================================================
+                  if (_bio.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+
+                    Text(
+                      _bio,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: secondaryText,
+                        fontSize: 14,
+                        height: 1.4,
                       ),
                     ),
                   ],
-                ),
 
-                const SizedBox(height: 20),
+                  const SizedBox(height: 35),
 
-                // =================================================
-                // NAME
-                // =================================================
-                Text(
-                  _name,
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: primaryText,
+                  // ==================================================
+                  // EDIT PROFILE
+                  // ==================================================
+                  _profileTile(
+                    context: context,
+                    icon: Icons.edit_outlined,
+                    title: 'Edit Profile',
+                    onTap: _openEditProfile,
                   ),
-                ),
 
-                const SizedBox(height: 6),
-
-                // =================================================
-                // EMAIL
-                // =================================================
-                Text(
-                  _email,
-                  style: TextStyle(color: secondaryText, fontSize: 16),
-                ),
-
-                // =================================================
-                // BIO
-                // =================================================
-                if (_bio.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-
-                  Text(
-                    _bio,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: secondaryText,
-                      fontSize: 14,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-
-                const SizedBox(height: 35),
-
-                // =================================================
-                // EDIT PROFILE
-                // =================================================
-                _profileTile(
-                  context: context,
-                  icon: Icons.edit_outlined,
-                  title: 'Edit Profile',
-                  onTap: _openEditProfile,
-                ),
-
-                // =================================================
-                // LANGUAGE
-                // =================================================
-                _profileTile(
-                  context: context,
-                  icon: Icons.language_outlined,
-                  title: 'Language',
-                  onTap: () {
-                    _showLanguageSheet(context);
-                  },
-                ),
-
-                // =================================================
-                // DARK MODE
-                // =================================================
-                _darkModeTile(context: context, isDarkMode: isDarkMode),
-
-                // =================================================
-                // ABOUT
-                // =================================================
-                _profileTile(
-                  context: context,
-                  icon: Icons.info_outline,
-                  title: 'About AImNest',
-                  onTap: () {
-                    _showAboutDialog(context);
-                  },
-                ),
-
-                const SizedBox(height: 30),
-
-                // =================================================
-                // LOGOUT
-                // =================================================
-                SizedBox(
-                  width: double.infinity,
-                  height: 55,
-
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      _showLogoutDialog(context);
+                  // ==================================================
+                  // LANGUAGE
+                  // ==================================================
+                  _profileTile(
+                    context: context,
+                    icon: Icons.language_outlined,
+                    title: 'Language',
+                    onTap: () {
+                      _showLanguageSheet(context);
                     },
+                  ),
 
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
+                  // ==================================================
+                  // DARK MODE
+                  // ==================================================
+                  _darkModeTile(context: context, isDarkMode: isDarkMode),
 
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+                  // ==================================================
+                  // ABOUT
+                  // ==================================================
+                  _profileTile(
+                    context: context,
+                    icon: Icons.info_outline,
+                    title: 'About AImNest',
+                    onTap: () {
+                      _showAboutDialog(context);
+                    },
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // ==================================================
+                  // LOGOUT
+                  // ==================================================
+                  SizedBox(
+                    width: double.infinity,
+                    height: 55,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        _showLogoutDialog(context);
+                      },
+                      icon: const Icon(Icons.logout),
+                      label: const Text(
+                        'Logout',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-
-                    icon: const Icon(Icons.logout),
-
-                    label: const Text(
-                      'Logout',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                const SizedBox(height: 10),
-              ],
+                  const SizedBox(height: 10),
+                ],
+              ),
             ),
           ),
         );
       },
-    );
-  }
-
-  // ==========================================================
-  // DARK MODE TILE
-  // ==========================================================
-
-  Widget _darkModeTile({
-    required BuildContext context,
-    required bool isDarkMode,
-  }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 15),
-
-      elevation: 1,
-
-      color: Theme.of(context).cardColor,
-
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-
-        leading: Container(
-          width: 45,
-          height: 45,
-
-          decoration: BoxDecoration(
-            color: const Color(0xff6C3BFF).withOpacity(.10),
-
-            borderRadius: BorderRadius.circular(14),
-          ),
-
-          child: const Icon(Icons.dark_mode_outlined, color: Color(0xff6C3BFF)),
-        ),
-
-        title: Text(
-          'Dark Mode',
-
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).textTheme.bodyLarge?.color,
-          ),
-        ),
-
-        trailing: Switch(
-          value: isDarkMode,
-
-          activeColor: const Color(0xff6C3BFF),
-
-          onChanged: (value) {
-            ThemeController.setDarkMode(value);
-          },
-        ),
-      ),
     );
   }
 
@@ -360,152 +297,279 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 15),
-
       elevation: 1,
-
       color: Theme.of(context).cardColor,
-
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-
         leading: Container(
           width: 45,
           height: 45,
-
           decoration: BoxDecoration(
             color: const Color(0xff6C3BFF).withOpacity(.10),
-
             borderRadius: BorderRadius.circular(14),
           ),
-
           child: Icon(icon, color: const Color(0xff6C3BFF)),
         ),
-
         title: Text(
           title,
-
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: Theme.of(context).textTheme.bodyLarge?.color,
           ),
         ),
-
         trailing: Icon(
-          Icons.arrow_forward_ios,
+          Icons.arrow_forward_ios_rounded,
           size: 16,
-          color: isDark ? Colors.grey.shade500 : Colors.grey,
+          color: isDark ? Colors.grey.shade500 : Colors.grey.shade400,
         ),
-
         onTap: onTap,
       ),
     );
   }
 
   // ==========================================================
-  // LANGUAGE
+  // DARK MODE TILE
+  // ==========================================================
+
+  Widget _darkModeTile({
+    required BuildContext context,
+    required bool isDarkMode,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 15),
+      elevation: 1,
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+        leading: Container(
+          width: 45,
+          height: 45,
+          decoration: BoxDecoration(
+            color: const Color(0xff6C3BFF).withOpacity(.10),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Icon(Icons.dark_mode_outlined, color: Color(0xff6C3BFF)),
+        ),
+        title: Text(
+          'Dark Mode',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).textTheme.bodyLarge?.color,
+          ),
+        ),
+        trailing: Switch(
+          value: isDarkMode,
+          activeColor: const Color(0xff6C3BFF),
+          onChanged: (value) {
+            ThemeController.setDarkMode(value);
+          },
+        ),
+      ),
+    );
+  }
+
+  // ==========================================================
+  // LANGUAGE BOTTOM SHEET
   // ==========================================================
 
   void _showLanguageSheet(BuildContext context) {
-    final theme = Theme.of(context);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final languages = [
-      {'name': 'English', 'subtitle': 'English', 'icon': '🇬🇧'},
-      {'name': 'Tamil', 'subtitle': 'தமிழ்', 'icon': '🇮🇳'},
-      {'name': 'Kannada', 'subtitle': 'ಕನ್ನಡ', 'icon': '🇮🇳'},
-      {'name': 'Malayalam', 'subtitle': 'മലയാളം', 'icon': '🇮🇳'},
-      {'name': 'Telugu', 'subtitle': 'తెలుగు', 'icon': '🇮🇳'},
-      {'name': 'Hindi', 'subtitle': 'हिन्दी', 'icon': '🇮🇳'},
+    final List<String> languages = [
+      'English',
+      'Tamil',
+      'Kannada',
+      'Malayalam',
+      'Telugu',
+      'Hindi',
     ];
 
     showModalBottomSheet(
       context: context,
+
+      // IMPORTANT:
+      // Allows the sheet to use the available screen height.
+      isScrollControlled: true,
+
       backgroundColor: Colors.transparent,
 
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+
       builder: (sheetContext) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+        return SafeArea(
+          child: Container(
+            // IMPORTANT:
+            // Prevents the bottom sheet from becoming
+            // taller than the device screen.
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.85,
+            ),
 
-          decoration: BoxDecoration(
-            color: theme.scaffoldBackgroundColor,
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xff121326) : Colors.white,
 
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-
-            children: [
-              Container(
-                width: 45,
-                height: 5,
-
-                decoration: BoxDecoration(
-                  color: theme.brightness == Brightness.dark
-                      ? Colors.grey.shade700
-                      : Colors.grey.shade300,
-
-                  borderRadius: BorderRadius.circular(20),
-                ),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
               ),
+            ),
 
-              const SizedBox(height: 22),
+            child: Column(
+              children: [
+                const SizedBox(height: 12),
 
-              Align(
-                alignment: Alignment.centerLeft,
-
-                child: Text(
-                  'Choose Language',
-
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: theme.textTheme.bodyLarge?.color,
+                // ==================================================
+                // DRAG HANDLE
+                // ==================================================
+                Container(
+                  width: 45,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.grey.shade700 : Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 18),
+                const SizedBox(height: 20),
 
-              ...languages.map((language) {
-                return Card(
-                  color: theme.cardColor,
-
-                  elevation: 0,
-
-                  margin: const EdgeInsets.only(bottom: 10),
-
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                // ==================================================
+                // TITLE
+                // ==================================================
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Choose Language',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : const Color(0xff1D2475),
+                      ),
+                    ),
                   ),
+                ),
 
-                  child: ListTile(
-                    leading: Text(
-                      language['icon']!,
-                      style: const TextStyle(fontSize: 28),
-                    ),
+                const SizedBox(height: 18),
 
-                    title: Text(
-                      language['name']!,
+                // ==================================================
+                // SCROLLABLE LANGUAGE LIST
+                // ==================================================
+                Expanded(
+                  child: ListView.separated(
+                    physics: const BouncingScrollPhysics(),
 
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
 
-                    subtitle: Text(language['subtitle']!),
+                    itemCount: languages.length,
 
-                    onTap: () {
-                      Navigator.pop(sheetContext);
+                    separatorBuilder: (_, __) {
+                      return const SizedBox(height: 8);
+                    },
 
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('${language['name']} selected')),
+                    itemBuilder: (context, index) {
+                      final String language = languages[index];
+
+                      return Material(
+                        color: isDark
+                            ? const Color(0xff1B1C32)
+                            : const Color(0xffF7F7FA),
+
+                        borderRadius: BorderRadius.circular(16),
+
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+
+                          onTap: () {
+                            // Close sheet first.
+                            Navigator.pop(sheetContext);
+
+                            if (!mounted) {
+                              return;
+                            }
+
+                            // For now we only show the
+                            // selected language.
+                            //
+                            // Actual localization will be
+                            // implemented later.
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('$language selected'),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          },
+
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+
+                            child: Row(
+                              children: [
+                                // ==================================
+                                // LANGUAGE ICON
+                                // ==================================
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: const Color(
+                                      0xff6C3BFF,
+                                    ).withOpacity(.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    Icons.language_rounded,
+                                    color: Color(0xff6C3BFF),
+                                  ),
+                                ),
+
+                                const SizedBox(width: 14),
+
+                                // ==================================
+                                // LANGUAGE NAME
+                                // ==================================
+                                Expanded(
+                                  child: Text(
+                                    language,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? Colors.white
+                                          : Colors.black87,
+                                    ),
+                                  ),
+                                ),
+
+                                // ==================================
+                                // ARROW
+                                // ==================================
+                                Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  size: 15,
+                                  color: isDark
+                                      ? Colors.grey.shade500
+                                      : Colors.grey.shade400,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       );
                     },
                   ),
-                );
-              }),
-            ],
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -513,21 +577,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // ==========================================================
-  // ABOUT
+  // ABOUT DIALOG
   // ==========================================================
 
   void _showAboutDialog(BuildContext context) {
-    final theme = Theme.of(context);
+    final ThemeData theme = Theme.of(context);
 
     final bool isDark = theme.brightness == Brightness.dark;
 
     showDialog(
       context: context,
-
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: theme.cardColor,
-
           surfaceTintColor: Colors.transparent,
 
           shape: RoundedRectangleBorder(
@@ -536,32 +598,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           content: Column(
             mainAxisSize: MainAxisSize.min,
-
             children: [
+              // ==================================================
+              // LOGO
+              // ==================================================
               Container(
                 width: 90,
                 height: 90,
-
                 decoration: BoxDecoration(
                   color: const Color(
                     0xff6C3BFF,
                   ).withOpacity(isDark ? .18 : .10),
-
                   shape: BoxShape.circle,
                 ),
-
                 child: ClipOval(
                   child: Image.asset(
                     'assets/images/ai_logo.png',
-
                     fit: BoxFit.contain,
-
                     errorBuilder: (context, error, stackTrace) {
                       return const Icon(
                         Icons.auto_awesome,
-
                         color: Color(0xff6C3BFF),
-
                         size: 45,
                       );
                     },
@@ -571,9 +628,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               const SizedBox(height: 18),
 
+              // ==================================================
+              // APP NAME
+              // ==================================================
               Text(
                 'AImNest',
-
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -585,9 +644,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               const Text(
                 'Your nest for what’s next',
-
                 textAlign: TextAlign.center,
-
                 style: TextStyle(
                   color: Color(0xff6C3BFF),
                   fontWeight: FontWeight.w600,
@@ -598,12 +655,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               Text(
                 'AImNest is a learning platform designed to help you build skills, track your goals, manage workspaces and learn with AI assistance.',
-
                 textAlign: TextAlign.center,
-
                 style: TextStyle(
                   color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-
                   height: 1.5,
                 ),
               ),
@@ -612,7 +666,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               Text(
                 'Version 1.0.0',
-
                 style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
               ),
             ],
@@ -621,24 +674,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           actions: [
             SizedBox(
               width: double.infinity,
-
               child: ElevatedButton(
                 onPressed: () {
                   Navigator.pop(dialogContext);
                 },
-
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xff6C3BFF),
-
                   foregroundColor: Colors.white,
-
                   elevation: 0,
-
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-
                 child: const Text('Close'),
               ),
             ),
@@ -649,28 +696,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // ==========================================================
-  // LOGOUT
+  // LOGOUT DIALOG
   // ==========================================================
 
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
-
       builder: (dialogContext) {
         return AlertDialog(
+          backgroundColor: Theme.of(context).cardColor,
+
           title: const Text('Logout'),
 
           content: const Text('Are you sure you want to logout?'),
 
           actions: [
+            // CANCEL
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
               },
-
               child: const Text('Cancel'),
             ),
 
+            // LOGOUT
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
