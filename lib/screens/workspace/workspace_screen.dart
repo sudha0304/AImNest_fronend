@@ -18,27 +18,27 @@ class WorkspaceScreen extends StatefulWidget {
 }
 
 class _WorkspaceScreenState extends State<WorkspaceScreen> {
-  //------------------------------------------------
-  // Search Controller
-  //------------------------------------------------
+  // ============================================================
+  // SEARCH CONTROLLER
+  // ============================================================
 
   final TextEditingController _searchController = TextEditingController();
 
-  //------------------------------------------------
-  // Workspace Service
-  //------------------------------------------------
+  // ============================================================
+  // WORKSPACE SERVICE
+  // ============================================================
 
   final WorkspaceService _workspaceService = WorkspaceService.instance;
 
-  //------------------------------------------------
-  // Filtered Workspace List
-  //------------------------------------------------
+  // ============================================================
+  // FILTERED WORKSPACE LIST
+  // ============================================================
 
   List<WorkspaceModel> _filteredWorkspaces = [];
 
-  //------------------------------------------------
-  // Init
-  //------------------------------------------------
+  // ============================================================
+  // INIT
+  // ============================================================
 
   @override
   void initState() {
@@ -51,24 +51,26 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     _searchController.addListener(_filterWorkspaces);
   }
 
-  //------------------------------------------------
-  // Load Workspaces
-  //------------------------------------------------
+  // ============================================================
+  // LOAD WORKSPACES
+  // ============================================================
 
   void _loadWorkspaces() {
     if (!mounted) return;
 
     setState(() {
-      _filteredWorkspaces = List.from(_workspaceService.workspaces);
+      _filteredWorkspaces = List<WorkspaceModel>.from(
+        _workspaceService.workspaces,
+      );
     });
   }
 
-  //------------------------------------------------
-  // Search Workspace
-  //------------------------------------------------
+  // ============================================================
+  // SEARCH WORKSPACE
+  // ============================================================
 
   void _filterWorkspaces() {
-    final query = _searchController.text.trim().toLowerCase();
+    final String query = _searchController.text.trim().toLowerCase();
 
     if (query.isEmpty) {
       _loadWorkspaces();
@@ -76,23 +78,20 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
 
     setState(() {
-      _filteredWorkspaces = _workspaceService.workspaces
-          .where(
-            (workspace) =>
-                workspace.name.toLowerCase().contains(query) ||
-                workspace.description.toLowerCase().contains(query) ||
-                workspace.category.toLowerCase().contains(query),
-          )
-          .toList();
+      _filteredWorkspaces = _workspaceService.workspaces.where((workspace) {
+        return workspace.name.toLowerCase().contains(query) ||
+            workspace.description.toLowerCase().contains(query) ||
+            workspace.category.toLowerCase().contains(query);
+      }).toList();
     });
   }
 
-  //------------------------------------------------
-  // Create Workspace
-  //------------------------------------------------
+  // ============================================================
+  // CREATE WORKSPACE
+  // ============================================================
 
   Future<void> _createWorkspace() async {
-    final result = await Navigator.push<bool>(
+    final result = await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const CreateWorkspaceScreen()),
     );
@@ -102,12 +101,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
   }
 
-  //------------------------------------------------
-  // Open Workspace Details
-  //------------------------------------------------
+  // ============================================================
+  // OPEN WORKSPACE DETAILS
+  // ============================================================
 
   Future<void> _openWorkspace(WorkspaceModel workspace) async {
-    final result = await Navigator.push<bool>(
+    final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => WorkspaceDetailsScreen(workspace: workspace),
@@ -119,9 +118,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
   }
 
-  //------------------------------------------------
-  // Dispose
-  //------------------------------------------------
+  // ============================================================
+  // DISPOSE
+  // ============================================================
 
   @override
   void dispose() {
@@ -134,78 +133,137 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     super.dispose();
   }
 
-  //------------------------------------------------
-  // Build
-  //------------------------------------------------
+  // ============================================================
+  // BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xffF8FAFC),
+    final ThemeData theme = Theme.of(context);
 
-      //------------------------------------------------
-      // Floating Action Button
-      //------------------------------------------------
+    final bool isDarkMode = theme.brightness == Brightness.dark;
+
+    // ==========================================================
+    // THEME COLORS
+    // ==========================================================
+
+    final Color backgroundColor = theme.scaffoldBackgroundColor;
+
+    final Color searchBackground = theme.cardColor;
+
+    final Color searchTextColor = isDarkMode ? Colors.white : Colors.black87;
+
+    final Color hintColor = isDarkMode
+        ? Colors.grey.shade400
+        : Colors.grey.shade500;
+
+    final Color iconColor = isDarkMode
+        ? const Color(0xffB9A7FF)
+        : const Color(0xff4B5563);
+
+    final Color borderColor = isDarkMode
+        ? const Color(0xff303149)
+        : Colors.transparent;
+
+    return Scaffold(
+      // ========================================================
+      // BACKGROUND
+      // ========================================================
+      backgroundColor: backgroundColor,
+
+      // ========================================================
+      // FLOATING ACTION BUTTON
+      // ========================================================
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _createWorkspace,
+
         backgroundColor: const Color(0xff2563EB),
+
         foregroundColor: Colors.white,
+
         elevation: 2,
+
         icon: const Icon(Icons.add),
+
         label: const Text(
-          "Workspace",
+          'Workspace',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
 
-      //------------------------------------------------
-      // Body
-      //------------------------------------------------
+      // ========================================================
+      // BODY
+      // ========================================================
       body: SafeArea(
         child: Column(
           children: [
-            //------------------------------------------------
-            // Header
-            //------------------------------------------------
+            // ==================================================
+            // HEADER
+            // ==================================================
             const WorkspaceHeader(),
 
-            //------------------------------------------------
-            // Search Bar
-            //------------------------------------------------
+            // ==================================================
+            // SEARCH BAR
+            // ==================================================
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+
               child: TextField(
                 controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: "Search Workspace",
 
-                  prefixIcon: const Icon(Icons.search_rounded),
+                style: TextStyle(color: searchTextColor),
+
+                decoration: InputDecoration(
+                  hintText: 'Search Workspace',
+
+                  hintStyle: TextStyle(color: hintColor),
+
+                  prefixIcon: Icon(Icons.search_rounded, color: iconColor),
 
                   suffixIcon: _searchController.text.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: Icon(Icons.close, color: iconColor),
                           onPressed: () {
                             _searchController.clear();
                           },
                         ),
 
+                  // =================================================
+                  // SEARCH BACKGROUND
+                  // =================================================
                   filled: true,
-                  fillColor: Colors.white,
 
+                  fillColor: searchBackground,
+
+                  // =================================================
+                  // NORMAL BORDER
+                  // =================================================
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide.none,
+
+                    borderSide: BorderSide(color: borderColor),
                   ),
 
+                  // =================================================
+                  // ENABLED BORDER
+                  // =================================================
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide.none,
+
+                    borderSide: BorderSide(color: borderColor),
                   ),
 
+                  // =================================================
+                  // FOCUSED BORDER
+                  // =================================================
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(color: Color(0xff2563EB)),
+
+                    borderSide: const BorderSide(
+                      color: Color(0xff2563EB),
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -213,29 +271,41 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
             const SizedBox(height: 20),
 
-            //------------------------------------------------
-            // Workspace List
-            //------------------------------------------------
+            // ==================================================
+            // WORKSPACE LIST
+            // ==================================================
             Expanded(
               child: _filteredWorkspaces.isEmpty
                   ? const EmptyWorkspace()
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
+
                       physics: const BouncingScrollPhysics(),
+
                       itemCount: _filteredWorkspaces.length,
+
                       itemBuilder: (context, index) {
-                        final workspace = _filteredWorkspaces[index];
+                        final WorkspaceModel workspace =
+                            _filteredWorkspaces[index];
 
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 16),
+
                           child: WorkspaceCard(
                             title: workspace.name,
+
                             description: workspace.description,
+
                             progress: workspace.progress,
+
                             members: workspace.members.length,
+
                             tasks: 0,
+
                             completed: 0,
+
                             color: const Color(0xff2563EB),
+
                             onTap: () => _openWorkspace(workspace),
                           ),
                         );

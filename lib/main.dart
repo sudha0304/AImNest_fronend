@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app/routes/app_routes.dart';
+import 'app/theme_controller.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,47 +13,80 @@ class AlmNestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      //======================================================
-      // App Information
-      //======================================================
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.themeMode,
+      builder: (context, currentThemeMode, child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'AImNest',
 
-      debugShowCheckedModeBanner: false,
-      title: 'AImNest',
+          // LIGHT THEME
+          theme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.light,
 
-      //======================================================
-      // Theme
-      //======================================================
+            primaryColor: const Color(0xff2563EB),
 
-      theme: ThemeData(
-        useMaterial3: true,
-        primaryColor: const Color(0xff2563EB),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xff2563EB),
-        ),
-        scaffoldBackgroundColor: const Color(0xffF8FAFC),
-        fontFamily: 'Poppins',
-        appBarTheme: const AppBarTheme(
-          centerTitle: true,
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          foregroundColor: Colors.black,
-        ),
-      ),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xff2563EB),
+              brightness: Brightness.light,
+            ),
 
-      darkTheme: ThemeData.dark(
-        useMaterial3: true,
-      ),
+            scaffoldBackgroundColor: const Color(0xffF8FAFC),
 
-      themeMode: ThemeMode.light,
+            fontFamily: 'Poppins',
 
-      //======================================================
-      // Navigation
-      //======================================================
+            appBarTheme: const AppBarTheme(
+              centerTitle: true,
+              elevation: 0,
+              backgroundColor: Colors.transparent,
+              foregroundColor: Colors.black,
+            ),
+          ),
 
-      initialRoute: AppRoutes.splash,
+          // DARK THEME
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.dark,
 
-      onGenerateRoute: AppRoutes.onGenerateRoute,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xff6C3BFF),
+              brightness: Brightness.dark,
+            ),
+
+            scaffoldBackgroundColor: const Color(0xff0F1020),
+
+            cardColor: const Color(0xff191A2E),
+
+            fontFamily: 'Poppins',
+
+            appBarTheme: const AppBarTheme(
+              centerTitle: true,
+              elevation: 0,
+              backgroundColor: Color(0xff0F1020),
+              foregroundColor: Colors.white,
+            ),
+
+            bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+              backgroundColor: Color(0xff151629),
+              selectedItemColor: Color(0xff8B6CFF),
+              unselectedItemColor: Colors.grey,
+            ),
+
+            inputDecorationTheme: const InputDecorationTheme(
+              filled: true,
+              fillColor: Color(0xff191A2E),
+            ),
+          ),
+
+          // IMPORTANT
+          themeMode: currentThemeMode,
+
+          // ROUTES
+          initialRoute: AppRoutes.splash,
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+        );
+      },
     );
   }
 }

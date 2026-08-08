@@ -10,10 +10,6 @@ import 'widgets/progress_card.dart';
 import 'widgets/task_tile.dart';
 
 class WorkspaceDetailsScreen extends StatefulWidget {
-  //------------------------------------------------
-  // Workspace
-  //------------------------------------------------
-
   final WorkspaceModel workspace;
 
   const WorkspaceDetailsScreen({super.key, required this.workspace});
@@ -24,21 +20,21 @@ class WorkspaceDetailsScreen extends StatefulWidget {
 
 class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
     with SingleTickerProviderStateMixin {
-  //------------------------------------------------
-  // Workspace Service
-  //------------------------------------------------
+  // ==========================================================
+  // SERVICE
+  // ==========================================================
 
   final WorkspaceService _workspaceService = WorkspaceService.instance;
 
-  //------------------------------------------------
-  // Tab Controller
-  //------------------------------------------------
+  // ==========================================================
+  // TAB CONTROLLER
+  // ==========================================================
 
   late TabController _tabController;
 
-  //------------------------------------------------
-  // Demo Tasks
-  //------------------------------------------------
+  // ==========================================================
+  // DEMO TASKS
+  // ==========================================================
 
   final List<Map<String, dynamic>> _tasks = [
     {"title": "Create Workspace", "completed": true},
@@ -48,9 +44,9 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
     {"title": "Complete First Goal", "completed": false},
   ];
 
-  //------------------------------------------------
-  // Init
-  //------------------------------------------------
+  // ==========================================================
+  // INIT
+  // ==========================================================
 
   @override
   void initState() {
@@ -59,20 +55,19 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
     _tabController = TabController(length: 4, vsync: this);
   }
 
-  //------------------------------------------------
-  // Dispose
-  //------------------------------------------------
+  // ==========================================================
+  // DISPOSE
+  // ==========================================================
 
   @override
   void dispose() {
     _tabController.dispose();
-
     super.dispose();
   }
 
-  //------------------------------------------------
-  // Workspace Status
-  //------------------------------------------------
+  // ==========================================================
+  // WORKSPACE STATUS
+  // ==========================================================
 
   String get statusText {
     if (widget.workspace.progress >= .80) {
@@ -85,9 +80,10 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
 
     return "Getting Started";
   }
-  //------------------------------------------------
-  // Edit Workspace
-  //------------------------------------------------
+
+  // ==========================================================
+  // EDIT WORKSPACE
+  // ==========================================================
 
   Future<void> _editWorkspace() async {
     final bool? updated = await Navigator.push<bool>(
@@ -104,19 +100,23 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
     }
   }
 
-  //------------------------------------------------
-  // Delete Workspace
-  //------------------------------------------------
+  // ==========================================================
+  // DELETE WORKSPACE
+  // ==========================================================
 
   Future<void> _deleteWorkspace() async {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     final bool? confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          backgroundColor: theme.cardColor,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-
           title: const Row(
             children: [
               Icon(Icons.delete_forever_rounded, color: Colors.red),
@@ -124,13 +124,15 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
               Text("Delete Workspace"),
             ],
           ),
-
           content: Text(
             "Are you sure you want to delete\n\n"
             "\"${widget.workspace.name}\"?\n\n"
             "This action cannot be undone.",
+            style: TextStyle(
+              color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+              height: 1.5,
+            ),
           ),
-
           actions: [
             OutlinedButton(
               onPressed: () {
@@ -138,7 +140,6 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
               },
               child: const Text("Cancel"),
             ),
-
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
@@ -158,9 +159,9 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
       return;
     }
 
-    //------------------------------------------------
-    // Delete Workspace
-    //------------------------------------------------
+    // ========================================================
+    // DELETE
+    // ========================================================
 
     _workspaceService.deleteWorkspace(widget.workspace.id);
 
@@ -176,59 +177,106 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
     Navigator.pop(context, true);
   }
 
-  //------------------------------------------------
-  // Build
-  //------------------------------------------------
+  // ==========================================================
+  // BUILD
+  // ==========================================================
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xffF8FAFC),
+    final ThemeData theme = Theme.of(context);
 
-      //------------------------------------------------
-      // App Bar
-      //------------------------------------------------
+    final bool isDarkMode = theme.brightness == Brightness.dark;
+
+    // ========================================================
+    // THEME COLORS
+    // ========================================================
+
+    final Color backgroundColor = isDarkMode
+        ? const Color(0xff0F1020)
+        : const Color(0xffF8FAFC);
+
+    final Color cardColor = isDarkMode ? const Color(0xff191A2E) : Colors.white;
+
+    final Color primaryTextColor = isDarkMode
+        ? Colors.white
+        : const Color(0xff111827);
+
+    final Color secondaryTextColor = isDarkMode
+        ? Colors.grey.shade400
+        : Colors.grey.shade600;
+
+    final Color dividerColor = isDarkMode
+        ? Colors.white.withOpacity(.08)
+        : Colors.grey.shade200;
+
+    final Color tabUnselectedColor = isDarkMode
+        ? Colors.grey.shade500
+        : Colors.grey.shade500;
+
+    final Color shadowColor = isDarkMode
+        ? Colors.black.withOpacity(.25)
+        : Colors.black.withOpacity(.05);
+
+    return Scaffold(
+      backgroundColor: backgroundColor,
+
+      // ======================================================
+      // APP BAR
+      // ======================================================
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: backgroundColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.black),
+
+        iconTheme: IconThemeData(color: primaryTextColor),
+
         title: Text(
           widget.workspace.name,
-          style: const TextStyle(
-            color: Colors.black,
+          style: TextStyle(
+            color: primaryTextColor,
             fontWeight: FontWeight.bold,
           ),
         ),
+
         actions: [
+          // --------------------------------------------------
+          // EDIT
+          // --------------------------------------------------
           IconButton(
             onPressed: _editWorkspace,
+            tooltip: "Edit Workspace",
             icon: const Icon(Icons.edit_rounded, color: Color(0xff2563EB)),
           ),
+
+          // --------------------------------------------------
+          // DELETE
+          // --------------------------------------------------
           IconButton(
             onPressed: _deleteWorkspace,
+            tooltip: "Delete Workspace",
             icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
           ),
         ],
       ),
 
-      //------------------------------------------------
-      // Body
-      //------------------------------------------------
+      // ======================================================
+      // BODY
+      // ======================================================
       body: Column(
         children: [
-          //------------------------------------------------
-          // Workspace Header Card
-          //------------------------------------------------
+          // ==================================================
+          // WORKSPACE HEADER CARD
+          // ==================================================
           Container(
             margin: const EdgeInsets.fromLTRB(20, 20, 20, 10),
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardColor,
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(.05),
+                  color: shadowColor,
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -237,9 +285,9 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                //----------------------------------------
-                // Top Row
-                //----------------------------------------
+                // ============================================
+                // TOP ROW
+                // ============================================
                 Row(
                   children: [
                     Container(
@@ -264,9 +312,12 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
                         children: [
                           Text(
                             widget.workspace.name,
-                            style: const TextStyle(
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
+                              color: primaryTextColor,
                             ),
                           ),
 
@@ -274,7 +325,9 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
 
                           Text(
                             widget.workspace.description,
-                            style: TextStyle(color: Colors.grey.shade600),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: secondaryTextColor),
                           ),
                         ],
                       ),
@@ -284,9 +337,9 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
 
                 const SizedBox(height: 24),
 
-                //----------------------------------------
-                // Progress
-                //----------------------------------------
+                // ============================================
+                // PROGRESS
+                // ============================================
                 ProgressCard(
                   progress: widget.workspace.progress,
                   color: const Color(0xff2563EB),
@@ -294,18 +347,27 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
 
                 const SizedBox(height: 20),
 
-                //----------------------------------------
-                // Members
-                //----------------------------------------
+                // ============================================
+                // MEMBERS + PRIORITY
+                // ============================================
                 Row(
                   children: [
                     MemberAvatar(members: widget.workspace.members.length),
 
                     const Spacer(),
 
-                    Chip(
-                      backgroundColor: const Color(0xffDBEAFE),
-                      label: Text(
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(
+                          0xff2563EB,
+                        ).withOpacity(isDarkMode ? .18 : .10),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
                         widget.workspace.priority,
                         style: const TextStyle(
                           color: Color(0xff2563EB),
@@ -318,9 +380,9 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
 
                 const SizedBox(height: 18),
 
-                //----------------------------------------
-                // Category
-                //----------------------------------------
+                // ============================================
+                // CATEGORY
+                // ============================================
                 Row(
                   children: [
                     const Icon(
@@ -334,20 +396,20 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
                     Text(
                       widget.workspace.category,
                       style: TextStyle(
-                        color: Colors.grey.shade700,
+                        color: secondaryTextColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 12),
-
-                //----------------------------------------
-                // Timeline
-                //----------------------------------------
+                // ============================================
+                // TIMELINE
+                // ============================================
                 if (widget.workspace.startDate != null &&
-                    widget.workspace.endDate != null)
+                    widget.workspace.endDate != null) ...[
+                  const SizedBox(height: 12),
+
                   Row(
                     children: [
                       const Icon(
@@ -360,19 +422,28 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
 
                       Expanded(
                         child: Text(
-                          "${widget.workspace.startDate!.day}/${widget.workspace.startDate!.month}/${widget.workspace.startDate!.year}"
+                          "${widget.workspace.startDate!.day}/"
+                          "${widget.workspace.startDate!.month}/"
+                          "${widget.workspace.startDate!.year}"
                           "  →  "
-                          "${widget.workspace.endDate!.day}/${widget.workspace.endDate!.month}/${widget.workspace.endDate!.year}",
+                          "${widget.workspace.endDate!.day}/"
+                          "${widget.workspace.endDate!.month}/"
+                          "${widget.workspace.endDate!.year}",
+                          style: TextStyle(
+                            color: secondaryTextColor,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
                   ),
+                ],
 
                 const SizedBox(height: 16),
 
-                //----------------------------------------
-                // Status
-                //----------------------------------------
+                // ============================================
+                // STATUS
+                // ============================================
                 Text(
                   statusText,
                   style: const TextStyle(
@@ -384,36 +455,61 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
             ),
           ),
 
-          //------------------------------------------------
-          // Tabs
-          //------------------------------------------------
-          TabBar(
-            controller: _tabController,
-            labelColor: const Color(0xff2563EB),
-            unselectedLabelColor: Colors.grey,
-            indicatorColor: const Color(0xff2563EB),
-            tabs: const [
-              Tab(text: "Tasks"),
-              Tab(text: "Files"),
-              Tab(text: "Activity"),
-              Tab(text: "Settings"),
-            ],
+          // ==================================================
+          // TABS
+          // ==================================================
+          Container(
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              border: Border(bottom: BorderSide(color: dividerColor, width: 1)),
+            ),
+            child: TabBar(
+              controller: _tabController,
+
+              labelColor: const Color(0xff2563EB),
+
+              unselectedLabelColor: tabUnselectedColor,
+
+              indicatorColor: const Color(0xff2563EB),
+
+              indicatorWeight: 2,
+
+              dividerColor: Colors.transparent,
+
+              labelStyle: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+
+              unselectedLabelStyle: const TextStyle(
+                fontWeight: FontWeight.w500,
+                fontSize: 13,
+              ),
+
+              tabs: const [
+                Tab(text: "Tasks"),
+                Tab(text: "Files"),
+                Tab(text: "Activity"),
+                Tab(text: "Settings"),
+              ],
+            ),
           ),
 
           const SizedBox(height: 10),
 
-          //------------------------------------------------
-          // Tab Views
-          //------------------------------------------------
+          // ==================================================
+          // TAB CONTENT
+          // ==================================================
           Expanded(
             child: TabBarView(
               controller: _tabController,
               children: [
-                //------------------------------------------------
+                // ============================================
                 // TASKS
-                //------------------------------------------------
+                // ============================================
                 ListView.builder(
                   padding: const EdgeInsets.all(20),
+                  physics: const BouncingScrollPhysics(),
                   itemCount: _tasks.length,
                   itemBuilder: (context, index) {
                     final task = _tasks[index];
@@ -428,164 +524,143 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
                   },
                 ),
 
-                //------------------------------------------------
+                // ============================================
                 // FILES
-                //------------------------------------------------
+                // ============================================
                 ListView(
                   padding: const EdgeInsets.all(20),
+                  physics: const BouncingScrollPhysics(),
                   children: [
-                    Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xffFEE2E2),
-                          child: Icon(Icons.picture_as_pdf, color: Colors.red),
-                        ),
-                        title: const Text("Architecture.pdf"),
-                        subtitle: const Text("2.4 MB"),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.download),
-                          onPressed: () {},
-                        ),
-                      ),
+                    _buildFileCard(
+                      context: context,
+                      backgroundColor: cardColor,
+                      title: "Architecture.pdf",
+                      subtitle: "2.4 MB",
+                      icon: Icons.picture_as_pdf,
+                      iconBackground: const Color(0xffFEE2E2),
+                      iconColor: Colors.red,
                     ),
 
                     const SizedBox(height: 12),
 
-                    Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xffDBEAFE),
-                          child: Icon(Icons.description, color: Colors.blue),
-                        ),
-                        title: const Text("Study Notes.docx"),
-                        subtitle: const Text("890 KB"),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.download),
-                          onPressed: () {},
-                        ),
-                      ),
+                    _buildFileCard(
+                      context: context,
+                      backgroundColor: cardColor,
+                      title: "Study Notes.docx",
+                      subtitle: "890 KB",
+                      icon: Icons.description,
+                      iconBackground: const Color(0xffDBEAFE),
+                      iconColor: Colors.blue,
                     ),
 
                     const SizedBox(height: 12),
 
-                    Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xffDCFCE7),
-                          child: Icon(Icons.code, color: Colors.green),
-                        ),
-                        title: const Text("docker-compose.yml"),
-                        subtitle: const Text("5 KB"),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.download),
-                          onPressed: () {},
-                        ),
-                      ),
+                    _buildFileCard(
+                      context: context,
+                      backgroundColor: cardColor,
+                      title: "docker-compose.yml",
+                      subtitle: "5 KB",
+                      icon: Icons.code,
+                      iconBackground: const Color(0xffDCFCE7),
+                      iconColor: Colors.green,
                     ),
+
                     const SizedBox(height: 12),
 
-                    Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xffEDE9FE),
-                          child: Icon(
-                            Icons.folder_zip,
-                            color: Colors.deepPurple,
-                          ),
-                        ),
-                        title: const Text("Source Code.zip"),
-                        subtitle: const Text("18 MB"),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.download),
-                          onPressed: () {},
-                        ),
-                      ),
+                    _buildFileCard(
+                      context: context,
+                      backgroundColor: cardColor,
+                      title: "Source Code.zip",
+                      subtitle: "18 MB",
+                      icon: Icons.folder_zip,
+                      iconBackground: const Color(0xffEDE9FE),
+                      iconColor: Colors.deepPurple,
                     ),
                   ],
                 ),
 
-                //------------------------------------------------
-                // ACTIVITY TAB
-                //------------------------------------------------
+                // ============================================
+                // ACTIVITY
+                // ============================================
                 ListView(
                   padding: const EdgeInsets.all(20),
+                  physics: const BouncingScrollPhysics(),
                   children: [
-                    Card(
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xffDBEAFE),
-                          child: Icon(Icons.add_task, color: Color(0xff2563EB)),
-                        ),
-                        title: const Text("Workspace Created"),
-                        subtitle: const Text("Today • 10:30 AM"),
-                      ),
+                    _buildActivityCard(
+                      context: context,
+                      backgroundColor: cardColor,
+                      icon: Icons.add_task,
+                      iconBackground: const Color(0xffDBEAFE),
+                      iconColor: const Color(0xff2563EB),
+                      title: "Workspace Created",
+                      subtitle: "Today • 10:30 AM",
                     ),
 
                     const SizedBox(height: 12),
 
-                    Card(
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xffDCFCE7),
-                          child: Icon(Icons.people, color: Colors.green),
-                        ),
-                        title: const Text("Members Joined"),
-                        subtitle: Text(
-                          "${widget.workspace.members.length} Members",
-                        ),
-                      ),
+                    _buildActivityCard(
+                      context: context,
+                      backgroundColor: cardColor,
+                      icon: Icons.people,
+                      iconBackground: const Color(0xffDCFCE7),
+                      iconColor: Colors.green,
+                      title: "Members Joined",
+                      subtitle: "${widget.workspace.members.length} Members",
                     ),
 
                     const SizedBox(height: 12),
 
-                    Card(
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xffFEE2E2),
-                          child: Icon(Icons.flag, color: Colors.red),
-                        ),
-                        title: const Text("Goal Updated"),
-                        subtitle: Text(widget.workspace.goal),
-                      ),
+                    _buildActivityCard(
+                      context: context,
+                      backgroundColor: cardColor,
+                      icon: Icons.flag,
+                      iconBackground: const Color(0xffFEE2E2),
+                      iconColor: Colors.red,
+                      title: "Goal Updated",
+                      subtitle: widget.workspace.goal,
                     ),
                   ],
                 ),
 
-                //------------------------------------------------
-                // SETTINGS TAB
-                //------------------------------------------------
+                // ============================================
+                // SETTINGS
+                // ============================================
                 ListView(
                   padding: const EdgeInsets.all(20),
+                  physics: const BouncingScrollPhysics(),
                   children: [
                     Card(
+                      color: cardColor,
                       elevation: 0,
+                      margin: EdgeInsets.zero,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 6,
+                        ),
                         leading: const Icon(
                           Icons.edit_rounded,
                           color: Color(0xff2563EB),
                         ),
-                        title: const Text("Edit Workspace"),
-                        subtitle: const Text("Update workspace information"),
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 18),
+                        title: Text(
+                          "Edit Workspace",
+                          style: TextStyle(
+                            color: primaryTextColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          "Update workspace information",
+                          style: TextStyle(color: secondaryTextColor),
+                        ),
+                        trailing: Icon(
+                          Icons.arrow_forward_ios,
+                          size: 18,
+                          color: secondaryTextColor,
+                        ),
                         onTap: _editWorkspace,
                       ),
                     ),
@@ -593,18 +668,37 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
                     const SizedBox(height: 12),
 
                     Card(
+                      color: cardColor,
                       elevation: 0,
+                      margin: EdgeInsets.zero,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 6,
+                        ),
                         leading: const Icon(
                           Icons.delete_forever_rounded,
                           color: Colors.red,
                         ),
-                        title: const Text("Delete Workspace"),
-                        subtitle: const Text("This action cannot be undone"),
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 18),
+                        title: Text(
+                          "Delete Workspace",
+                          style: TextStyle(
+                            color: primaryTextColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          "This action cannot be undone",
+                          style: TextStyle(color: secondaryTextColor),
+                        ),
+                        trailing: Icon(
+                          Icons.arrow_forward_ios,
+                          size: 18,
+                          color: secondaryTextColor,
+                        ),
                         onTap: _deleteWorkspace,
                       ),
                     ),
@@ -614,6 +708,101 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // ==========================================================
+  // FILE CARD
+  // ==========================================================
+
+  Widget _buildFileCard({
+    required BuildContext context,
+    required Color backgroundColor,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconBackground,
+    required Color iconColor,
+  }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Card(
+      color: backgroundColor,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: CircleAvatar(
+          backgroundColor: iconBackground,
+          child: Icon(icon, color: iconColor),
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            color: isDark ? Colors.white : Colors.black87,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(
+            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+          ),
+        ),
+        trailing: IconButton(
+          icon: Icon(
+            Icons.download,
+            color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+          ),
+          onPressed: () {},
+        ),
+      ),
+    );
+  }
+
+  // ==========================================================
+  // ACTIVITY CARD
+  // ==========================================================
+
+  Widget _buildActivityCard({
+    required BuildContext context,
+    required Color backgroundColor,
+    required IconData icon,
+    required Color iconBackground,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+  }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Card(
+      color: backgroundColor,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: CircleAvatar(
+          backgroundColor: iconBackground,
+          child: Icon(icon, color: iconColor),
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            color: isDark ? Colors.white : Colors.black87,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(
+            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+          ),
+        ),
       ),
     );
   }

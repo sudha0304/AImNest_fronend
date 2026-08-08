@@ -11,21 +11,24 @@ class EmptyChat extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
+
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
+
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+
             children: const [
-              //------------------------------------------------
-              // AI Logo
-              //------------------------------------------------
+              // =================================================
+              // AI LOGO
+              // =================================================
               AILogo(),
 
               SizedBox(height: 12),
 
-              //------------------------------------------------
-              // Greeting
-              //------------------------------------------------
+              // =================================================
+              // GREETING
+              // =================================================
               GreetingSection(),
             ],
           ),

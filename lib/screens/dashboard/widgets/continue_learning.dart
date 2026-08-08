@@ -5,74 +5,122 @@ class ContinueLearning extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    final bool isDarkMode = theme.brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         padding: const EdgeInsets.all(20),
+
+        // =====================================================
+        // MAIN CARD
+        // =====================================================
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: theme.cardColor,
+
           borderRadius: BorderRadius.circular(24),
+
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(.05),
+              color: Colors.black.withValues(alpha: isDarkMode ? 0.25 : 0.05),
               blurRadius: 18,
               offset: const Offset(0, 8),
             ),
           ],
         ),
+
         child: Column(
           children: [
-            //--------------------------------------
-            // Course Header
-            //--------------------------------------
-
+            // =================================================
+            // COURSE HEADER
+            // =================================================
             Row(
               children: [
+                // -------------------------------------------------
+                // COURSE ICON
+                // -------------------------------------------------
                 Container(
                   height: 70,
                   width: 70,
+
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
-                    color: const Color(0xff2563EB).withOpacity(.12),
+
+                    color: const Color(
+                      0xff2563EB,
+                    ).withValues(alpha: isDarkMode ? 0.20 : 0.12),
                   ),
-                  child: const Icon(
+
+                  child: Icon(
                     Icons.cloud_rounded,
+
                     size: 36,
-                    color: Color(0xff2563EB),
+
+                    color: isDarkMode
+                        ? const Color(0xff5B9CFF)
+                        : const Color(0xff2563EB),
                   ),
                 ),
+
                 const SizedBox(width: 16),
+
+                // -------------------------------------------------
+                // COURSE DETAILS
+                // -------------------------------------------------
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+
                     children: [
-                      const Text(
-                        "AWS DevOps",
+                      Text(
+                        'AWS DevOps',
+
                         style: TextStyle(
                           fontSize: 20,
+
                           fontWeight: FontWeight.bold,
+
+                          color: theme.textTheme.titleLarge?.color,
                         ),
                       ),
+
                       const SizedBox(height: 6),
+
                       Text(
-                        "Continue where you left off",
+                        'Continue where you left off',
+
                         style: TextStyle(
-                          color: Colors.grey.shade600,
+                          color: isDarkMode
+                              ? Colors.grey.shade400
+                              : Colors.grey.shade600,
                         ),
                       ),
+
                       const SizedBox(height: 10),
+
                       Row(
                         children: [
                           Icon(
                             Icons.schedule_rounded,
+
                             size: 18,
-                            color: Colors.grey.shade600,
+
+                            color: isDarkMode
+                                ? Colors.grey.shade400
+                                : Colors.grey.shade600,
                           ),
+
                           const SizedBox(width: 6),
+
                           Text(
-                            "35 min left",
+                            '35 min left',
+
                             style: TextStyle(
-                              color: Colors.grey.shade700,
+                              color: isDarkMode
+                                  ? Colors.grey.shade400
+                                  : Colors.grey.shade700,
                             ),
                           ),
                         ],
@@ -85,23 +133,29 @@ class ContinueLearning extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            //--------------------------------------
-            // Progress
-            //--------------------------------------
-
+            // =================================================
+            // PROGRESS
+            // =================================================
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: const [
+
+              children: [
                 Text(
-                  "Progress",
+                  'Progress',
+
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
+
+                    color: theme.textTheme.bodyLarge?.color,
                   ),
                 ),
-                Text(
-                  "74%",
+
+                const Text(
+                  '74%',
+
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
+
                     color: Color(0xff2563EB),
                   ),
                 ),
@@ -110,47 +164,61 @@ class ContinueLearning extends StatelessWidget {
 
             const SizedBox(height: 10),
 
+            // =================================================
+            // PROGRESS BAR
+            // =================================================
             ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: const LinearProgressIndicator(
-                value: .74,
+
+              child: LinearProgressIndicator(
+                value: 0.74,
+
                 minHeight: 10,
-                backgroundColor: Color(0xffE5E7EB),
-                valueColor: AlwaysStoppedAnimation(Color(0xff2563EB)),
+
+                backgroundColor: isDarkMode
+                    ? const Color(0xff303142)
+                    : const Color(0xffE5E7EB),
+
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  Color(0xff2563EB),
+                ),
               ),
             ),
 
             const SizedBox(height: 26),
 
-            //--------------------------------------
-            // Stats
-            //--------------------------------------
-
+            // =================================================
+            // STATS
+            // =================================================
             Row(
               children: [
                 Expanded(
                   child: _InfoCard(
                     icon: Icons.play_circle_fill_rounded,
-                    title: "Videos",
-                    value: "18/24",
+                    title: 'Videos',
+                    value: '18/24',
                     color: Colors.blue,
                   ),
                 ),
+
                 const SizedBox(width: 12),
+
                 Expanded(
                   child: _InfoCard(
                     icon: Icons.quiz_rounded,
-                    title: "Quiz",
-                    value: "7/10",
+                    title: 'Quiz',
+                    value: '7/10',
                     color: Colors.orange,
                   ),
                 ),
+
                 const SizedBox(width: 12),
+
                 Expanded(
                   child: _InfoCard(
                     icon: Icons.workspace_premium_rounded,
-                    title: "Level",
-                    value: "Pro",
+                    title: 'Level',
+                    value: 'Pro',
                     color: Colors.green,
                   ),
                 ),
@@ -159,35 +227,35 @@ class ContinueLearning extends StatelessWidget {
 
             const SizedBox(height: 26),
 
-            //--------------------------------------
-            // Continue Button
-            //--------------------------------------
-
+            // =================================================
+            // CONTINUE BUTTON
+            // =================================================
             SizedBox(
               width: double.infinity,
               height: 54,
+
               child: ElevatedButton.icon(
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        "Opening Course...",
-                      ),
-                    ),
+                    const SnackBar(content: Text('Opening Course...')),
                   );
                 },
+
                 icon: const Icon(Icons.play_arrow_rounded),
+
                 label: const Text(
-                  "Continue Learning",
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  'Continue Learning',
+
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
+
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xff2563EB),
+
                   foregroundColor: Colors.white,
+
                   elevation: 0,
+
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -200,6 +268,10 @@ class ContinueLearning extends StatelessWidget {
     );
   }
 }
+
+// =============================================================
+// INFO CARD
+// =============================================================
 
 class _InfoCard extends StatelessWidget {
   final IconData icon;
@@ -216,34 +288,54 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    final bool isDarkMode = theme.brightness == Brightness.dark;
+
     return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: 14,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+
       decoration: BoxDecoration(
-        color: color.withOpacity(.08),
+        color: color.withValues(alpha: isDarkMode ? 0.15 : 0.08),
+
         borderRadius: BorderRadius.circular(18),
       ),
+
       child: Column(
         children: [
-          Icon(
-            icon,
-            color: color,
-            size: 28,
-          ),
+          // -----------------------------------------------------
+          // ICON
+          // -----------------------------------------------------
+          Icon(icon, color: color, size: 28),
+
           const SizedBox(height: 8),
+
+          // -----------------------------------------------------
+          // VALUE
+          // -----------------------------------------------------
           Text(
             value,
-            style: const TextStyle(
+
+            style: TextStyle(
               fontWeight: FontWeight.bold,
+
               fontSize: 18,
+
+              color: theme.textTheme.bodyLarge?.color,
             ),
           ),
+
           const SizedBox(height: 4),
+
+          // -----------------------------------------------------
+          // TITLE
+          // -----------------------------------------------------
           Text(
             title,
+
             style: TextStyle(
-              color: Colors.grey.shade700,
+              color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700,
+
               fontSize: 13,
             ),
           ),

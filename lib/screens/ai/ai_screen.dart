@@ -18,25 +18,25 @@ class AIScreen extends StatefulWidget {
 }
 
 class _AIScreenState extends State<AIScreen> {
-  //------------------------------------------------
-  // Chat Messages
-  //------------------------------------------------
+  // ============================================================
+  // CHAT MESSAGES
+  // ============================================================
 
   final List<Map<String, dynamic>> _messages = [];
 
-  //------------------------------------------------
-  // AI Typing
-  //------------------------------------------------
+  // ============================================================
+  // AI TYPING
+  // ============================================================
 
   bool _isTyping = false;
 
-  //------------------------------------------------
-  // Send Message
-  //------------------------------------------------
+  // ============================================================
+  // SEND MESSAGE
+  // ============================================================
 
   void _sendMessage(String text) {
     setState(() {
-      _messages.add({"message": text, "isUser": true, "time": _currentTime()});
+      _messages.add({'message': text, 'isUser': true, 'time': _currentTime()});
 
       _isTyping = true;
     });
@@ -46,9 +46,9 @@ class _AIScreenState extends State<AIScreen> {
 
       setState(() {
         _messages.add({
-          "message": _getReply(text),
-          "isUser": false,
-          "time": _currentTime(),
+          'message': _getReply(text),
+          'isUser': false,
+          'time': _currentTime(),
         });
 
         _isTyping = false;
@@ -56,80 +56,111 @@ class _AIScreenState extends State<AIScreen> {
     });
   }
 
-  //------------------------------------------------
-  // Fake AI Response
-  //------------------------------------------------
+  // ============================================================
+  // FAKE AI RESPONSE
+  // ============================================================
 
   String _getReply(String message) {
     final text = message.toLowerCase();
 
-    if (text.contains("hi") || text.contains("hello") || text.contains("hey")) {
-      return "Hello Sudhakar 👋\n\nWelcome to AImNest.\nHow can I help you today?";
+    if (text.contains('hi') || text.contains('hello') || text.contains('hey')) {
+      return 'Hello Sudhakar 👋\n\n'
+          'Welcome to AImNest.\n'
+          'How can I help you today?';
     }
 
-    if (text.contains("aws")) {
-      return "AWS is one of the most popular cloud platforms.\n\nWe can start from IAM, EC2, S3 and gradually move to DevOps services.";
+    if (text.contains('aws')) {
+      return 'AWS is one of the most popular cloud platforms.\n\n'
+          'We can start from IAM, EC2, S3 and gradually move to DevOps services.';
     }
 
-    if (text.contains("flutter")) {
-      return "Flutter is Google's cross-platform framework.\n\nWe can build Android, iOS, Web and Desktop applications using a single codebase.";
+    if (text.contains('flutter')) {
+      return 'Flutter is Google\'s cross-platform framework.\n\n'
+          'We can build Android, iOS, Web and Desktop applications using a single codebase.';
     }
 
-    if (text.contains("devops")) {
-      return "DevOps combines Development and Operations.\n\nWe can create a complete roadmap covering Linux, Docker, Kubernetes, AWS and CI/CD.";
+    if (text.contains('devops')) {
+      return 'DevOps combines Development and Operations.\n\n'
+          'We can create a complete roadmap covering Linux, Docker, Kubernetes, AWS and CI/CD.';
     }
 
-    return "I received your message:\n\n\"$message\"\n\nLater we'll connect me to Gemini or OpenAI so I can answer intelligently.";
+    return 'I received your message:\n\n'
+        '"$message"\n\n'
+        'Later we\'ll connect me to Gemini or OpenAI so I can answer intelligently.';
   }
 
-  //------------------------------------------------
-  // Current Time
-  //------------------------------------------------
+  // ============================================================
+  // CURRENT TIME
+  // ============================================================
 
   String _currentTime() {
     final now = DateTime.now();
 
-    final hour = now.hour > 12 ? now.hour - 12 : now.hour;
-    final minute = now.minute.toString().padLeft(2, '0');
-    final amPm = now.hour >= 12 ? "PM" : "AM";
+    final hour = now.hour > 12
+        ? now.hour - 12
+        : now.hour == 0
+        ? 12
+        : now.hour;
 
-    return "$hour:$minute $amPm";
+    final minute = now.minute.toString().padLeft(2, '0');
+
+    final amPm = now.hour >= 12 ? 'PM' : 'AM';
+
+    return '$hour:$minute $amPm';
   }
+
+  // ============================================================
+  // BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
     return Scaffold(
-      backgroundColor: const Color(0xffF8FAFC),
+      // ==========================================================
+      // THEME-AWARE BACKGROUND
+      // ==========================================================
+      backgroundColor: theme.scaffoldBackgroundColor,
 
       body: AnimatedBackground(
         child: SafeArea(
           child: Column(
             children: [
-              //------------------------------------------------
-              // Top Bar
-              //------------------------------------------------
+              // ==================================================
+              // TOP BAR
+              // ==================================================
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 15,
                 ),
+
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
                   children: [
+                    // --------------------------------------------
+                    // MENU
+                    // --------------------------------------------
                     MenuButton(
                       onTap: () {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Menu Coming Soon")),
+                          const SnackBar(content: Text('Menu Coming Soon')),
                         );
                       },
                     ),
 
+                    // --------------------------------------------
+                    // NOTIFICATION
+                    // --------------------------------------------
                     NotificationButton(
                       notificationCount: 3,
+
                       onTap: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text("Notifications Coming Soon"),
+                            content: Text('Notifications Coming Soon'),
                           ),
                         );
                       },
@@ -138,30 +169,38 @@ class _AIScreenState extends State<AIScreen> {
                 ),
               ),
 
-              //------------------------------------------------
-              // Chat Area
-              //------------------------------------------------
+              // ==================================================
+              // CHAT AREA
+              // ==================================================
               Expanded(
                 child: _messages.isEmpty
                     ? const EmptyChat()
                     : Column(
                         children: [
+                          // ----------------------------------------
+                          // CHAT LIST
+                          // ----------------------------------------
                           Expanded(child: ChatList(messages: _messages)),
 
+                          // ----------------------------------------
+                          // TYPING INDICATOR
+                          // ----------------------------------------
                           if (_isTyping)
                             const Padding(
                               padding: EdgeInsets.only(left: 16, bottom: 12),
+
                               child: TypingIndicator(),
                             ),
                         ],
                       ),
               ),
 
-              //------------------------------------------------
-              // Chat Input
-              //------------------------------------------------
+              // ==================================================
+              // CHAT INPUT
+              // ==================================================
               Padding(
                 padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
+
                 child: ChatInput(onSend: _sendMessage),
               ),
             ],

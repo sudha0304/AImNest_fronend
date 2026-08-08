@@ -5,9 +5,10 @@ import '../models/workspace_model.dart';
 import '../../services/workspace_service.dart';
 
 class CreateWorkspaceScreen extends StatefulWidget {
-  //------------------------------------------------
-  // Edit Workspace (null = Create Mode)
-  //------------------------------------------------
+  // ==========================================================
+  // EDIT WORKSPACE
+  // null = Create Mode
+  // ==========================================================
 
   final WorkspaceModel? workspace;
 
@@ -18,33 +19,33 @@ class CreateWorkspaceScreen extends StatefulWidget {
 }
 
 class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
-  //------------------------------------------------
-  // Form Key
-  //------------------------------------------------
+  // ==========================================================
+  // FORM
+  // ==========================================================
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  //------------------------------------------------
+  // ==========================================================
   // UUID
-  //------------------------------------------------
+  // ==========================================================
 
   final Uuid _uuid = const Uuid();
 
-  //------------------------------------------------
-  // Workspace Service
-  //------------------------------------------------
+  // ==========================================================
+  // SERVICE
+  // ==========================================================
 
   final WorkspaceService _workspaceService = WorkspaceService.instance;
 
-  //------------------------------------------------
-  // Edit Mode
-  //------------------------------------------------
+  // ==========================================================
+  // EDIT MODE
+  // ==========================================================
 
   bool get _isEditMode => widget.workspace != null;
 
-  //------------------------------------------------
-  // Controllers
-  //------------------------------------------------
+  // ==========================================================
+  // CONTROLLERS
+  // ==========================================================
 
   final TextEditingController _nameController = TextEditingController();
 
@@ -52,23 +53,23 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
   final TextEditingController _goalController = TextEditingController();
 
-  //------------------------------------------------
-  // Dates
-  //------------------------------------------------
+  // ==========================================================
+  // DATES
+  // ==========================================================
 
   DateTime? _startDate;
   DateTime? _endDate;
 
-  //------------------------------------------------
-  // Dropdown Values
-  //------------------------------------------------
+  // ==========================================================
+  // DROPDOWNS
+  // ==========================================================
 
   String _category = "Learning";
   String _priority = "Medium";
 
-  //------------------------------------------------
-  // Categories
-  //------------------------------------------------
+  // ==========================================================
+  // CATEGORIES
+  // ==========================================================
 
   final List<String> _categories = [
     "Learning",
@@ -80,21 +81,21 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
     "Personal",
   ];
 
-  //------------------------------------------------
-  // Priorities
-  //------------------------------------------------
+  // ==========================================================
+  // PRIORITIES
+  // ==========================================================
 
   final List<String> _priorities = ["Low", "Medium", "High", "Critical"];
 
-  //------------------------------------------------
-  // Members
-  //------------------------------------------------
+  // ==========================================================
+  // MEMBERS
+  // ==========================================================
 
   final List<String> _members = ["Sudhakar", "John"];
 
-  //------------------------------------------------
-  // Init
-  //------------------------------------------------
+  // ==========================================================
+  // INIT
+  // ==========================================================
 
   @override
   void initState() {
@@ -122,9 +123,10 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
         ..addAll(workspace.members);
     }
   }
-  //------------------------------------------------
-  // Pick Start Date
-  //------------------------------------------------
+
+  // ==========================================================
+  // START DATE
+  // ==========================================================
 
   Future<void> _pickStartDate() async {
     final DateTime? date = await showDatePicker(
@@ -137,13 +139,19 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
     if (date != null) {
       setState(() {
         _startDate = date;
+
+        // If selected start date is after
+        // existing end date, clear end date.
+        if (_endDate != null && _endDate!.isBefore(date)) {
+          _endDate = null;
+        }
       });
     }
   }
 
-  //------------------------------------------------
-  // Pick End Date
-  //------------------------------------------------
+  // ==========================================================
+  // END DATE
+  // ==========================================================
 
   Future<void> _pickEndDate() async {
     final DateTime? date = await showDatePicker(
@@ -160,14 +168,32 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
     }
   }
 
-  //------------------------------------------------
-  // Save Workspace
-  //------------------------------------------------
+  // ==========================================================
+  // SAVE WORKSPACE
+  // ==========================================================
 
   void _saveWorkspace() {
     if (!_formKey.currentState!.validate()) {
       return;
     }
+
+    // --------------------------------------------------------
+    // DATE VALIDATION
+    // --------------------------------------------------------
+
+    if (_startDate != null &&
+        _endDate != null &&
+        _endDate!.isBefore(_startDate!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("End date cannot be before start date.")),
+      );
+
+      return;
+    }
+
+    // --------------------------------------------------------
+    // CREATE MODEL
+    // --------------------------------------------------------
 
     final workspace = WorkspaceModel(
       id: _isEditMode ? widget.workspace!.id : _uuid.v4(),
@@ -193,6 +219,10 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
       createdAt: _isEditMode ? widget.workspace!.createdAt : DateTime.now(),
     );
 
+    // --------------------------------------------------------
+    // SERVICE
+    // --------------------------------------------------------
+
     if (_isEditMode) {
       _workspaceService.updateWorkspace(workspace);
     } else {
@@ -201,8 +231,13 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
     if (!mounted) return;
 
+    // --------------------------------------------------------
+    // SUCCESS MESSAGE
+    // --------------------------------------------------------
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        backgroundColor: const Color(0xff2563EB),
         content: Text(
           _isEditMode
               ? "Workspace Updated Successfully 🎉"
@@ -211,77 +246,136 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
       ),
     );
 
+    // --------------------------------------------------------
+    // RETURN TO PREVIOUS SCREEN
+    // --------------------------------------------------------
+
     Navigator.pop(context, true);
   }
 
-  //------------------------------------------------
-  // Dispose
-  //------------------------------------------------
+  // ==========================================================
+  // DISPOSE
+  // ==========================================================
 
   @override
   void dispose() {
     _nameController.dispose();
-
     _descriptionController.dispose();
-
     _goalController.dispose();
 
     super.dispose();
   }
 
-  //------------------------------------------------
-  // Build
-  //------------------------------------------------
+  // ==========================================================
+  // BUILD
+  // ==========================================================
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xffF8FAFC),
+    final ThemeData theme = Theme.of(context);
 
-      //------------------------------------------------
-      // AppBar
-      //------------------------------------------------
+    final bool isDark = theme.brightness == Brightness.dark;
+
+    // ========================================================
+    // THEME COLORS
+    // ========================================================
+
+    final Color backgroundColor = theme.scaffoldBackgroundColor;
+
+    final Color cardColor = theme.cardColor;
+
+    final Color textColor =
+        theme.textTheme.bodyLarge?.color ??
+        (isDark ? Colors.white : Colors.black87);
+
+    final Color secondaryTextColor = isDark
+        ? Colors.grey.shade400
+        : Colors.grey.shade600;
+
+    final Color hintColor = isDark
+        ? Colors.grey.shade500
+        : Colors.grey.shade500;
+
+    final Color inputIconColor = isDark
+        ? Colors.grey.shade400
+        : Colors.grey.shade600;
+
+    final Color borderColor = isDark
+        ? Colors.grey.shade700
+        : Colors.grey.shade200;
+
+    // ========================================================
+    // SCREEN
+    // ========================================================
+
+    return Scaffold(
+      backgroundColor: backgroundColor,
+
+      // ======================================================
+      // APP BAR
+      // ======================================================
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: backgroundColor,
+
         elevation: 0,
+
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.black),
+
+        iconTheme: IconThemeData(color: textColor),
+
         title: Text(
           _isEditMode ? "Edit Workspace" : "Create Workspace",
-          style: const TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.bold,
-          ),
+
+          style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
         ),
       ),
 
-      //------------------------------------------------
-      // Body
-      //------------------------------------------------
+      // ======================================================
+      // BODY
+      // ======================================================
       body: SafeArea(
         child: Form(
           key: _formKey,
+
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
+
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+
               children: [
-                //------------------------------------------------
-                // Header Card
-                //------------------------------------------------
+                // =================================================
+                // HEADER CARD
+                // =================================================
                 Container(
                   width: double.infinity,
+
                   padding: const EdgeInsets.all(24),
+
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
+
                     gradient: const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
+
                       colors: [Color(0xff2563EB), Color(0xff4F46E5)],
                     ),
+
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(
+                          0xff2563EB,
+                        ).withOpacity(isDark ? .25 : .15),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
                   ),
+
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+
                     children: [
                       const Icon(
                         Icons.workspaces_rounded,
@@ -293,6 +387,7 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                       Text(
                         _isEditMode ? "Edit Workspace" : "Create New Workspace",
+
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 24,
@@ -306,8 +401,9 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
                         _isEditMode
                             ? "Update your workspace information and save your changes."
                             : "Organize your projects, goals and learning journey in one workspace.",
+
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Colors.white70,
                           height: 1.5,
                         ),
                       ),
@@ -317,144 +413,140 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                 const SizedBox(height: 30),
 
-                //------------------------------------------------
-                // Workspace Name
-                //------------------------------------------------
-                const Text(
-                  "Workspace Name",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                // =================================================
+                // WORKSPACE NAME
+                // =================================================
+                _sectionTitle("Workspace Name", textColor),
 
                 const SizedBox(height: 10),
 
                 TextFormField(
                   controller: _nameController,
+
+                  style: TextStyle(color: textColor, fontSize: 15),
+
+                  cursorColor: const Color(0xff2563EB),
+
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return "Please enter workspace name";
                     }
+
                     return null;
                   },
-                  decoration: InputDecoration(
-                    hintText: "Enter workspace name",
-                    prefixIcon: const Icon(Icons.workspaces_outlined),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: const BorderSide(color: Color(0xff2563EB)),
-                    ),
+
+                  decoration: _inputDecoration(
+                    hint: "Enter workspace name",
+                    icon: Icons.workspaces_outlined,
+                    cardColor: cardColor,
+                    textColor: textColor,
+                    hintColor: hintColor,
+                    iconColor: inputIconColor,
+                    borderColor: borderColor,
                   ),
                 ),
 
                 const SizedBox(height: 24),
 
-                //------------------------------------------------
-                // Description
-                //------------------------------------------------
-                const Text(
-                  "Description",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                // =================================================
+                // DESCRIPTION
+                // =================================================
+                _sectionTitle("Description", textColor),
 
                 const SizedBox(height: 10),
 
                 TextFormField(
                   controller: _descriptionController,
+
                   maxLines: 4,
-                  decoration: InputDecoration(
-                    hintText: "Describe your workspace...",
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: const BorderSide(color: Color(0xff2563EB)),
-                    ),
+
+                  style: TextStyle(color: textColor, fontSize: 15, height: 1.4),
+
+                  cursorColor: const Color(0xff2563EB),
+
+                  decoration: _inputDecoration(
+                    hint: "Describe your workspace...",
+                    icon: null,
+                    cardColor: cardColor,
+                    textColor: textColor,
+                    hintColor: hintColor,
+                    iconColor: inputIconColor,
+                    borderColor: borderColor,
                   ),
                 ),
 
                 const SizedBox(height: 24),
 
-                //------------------------------------------------
-                // Goal
-                //------------------------------------------------
-                const Text(
-                  "Goal",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                // =================================================
+                // GOAL
+                // =================================================
+                _sectionTitle("Goal", textColor),
 
                 const SizedBox(height: 10),
 
                 TextFormField(
                   controller: _goalController,
-                  decoration: InputDecoration(
-                    hintText: "Example: Become AWS DevOps Engineer",
-                    prefixIcon: const Icon(Icons.flag_outlined),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: const BorderSide(color: Color(0xff2563EB)),
-                    ),
+
+                  style: TextStyle(color: textColor),
+
+                  cursorColor: const Color(0xff2563EB),
+
+                  decoration: _inputDecoration(
+                    hint: "Example: Become AWS DevOps Engineer",
+                    icon: Icons.flag_outlined,
+                    cardColor: cardColor,
+                    textColor: textColor,
+                    hintColor: hintColor,
+                    iconColor: inputIconColor,
+                    borderColor: borderColor,
                   ),
                 ),
 
                 const SizedBox(height: 24),
 
-                //------------------------------------------------
-                // Category
-                //------------------------------------------------
-                const Text(
-                  "Category",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                // =================================================
+                // CATEGORY
+                // =================================================
+                _sectionTitle("Category", textColor),
 
                 const SizedBox(height: 10),
 
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                _dropdownContainer(
+                  cardColor: cardColor,
+                  borderColor: borderColor,
+
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _category,
+
                       isExpanded: true,
+
+                      dropdownColor: cardColor,
+
+                      icon: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: secondaryTextColor,
+                      ),
+
+                      style: TextStyle(color: textColor, fontSize: 15),
+
                       items: _categories
                           .map(
-                            (item) => DropdownMenuItem(
+                            (item) => DropdownMenuItem<String>(
                               value: item,
-                              child: Text(item),
+
+                              child: Text(
+                                item,
+                                style: TextStyle(color: textColor),
+                              ),
                             ),
                           )
                           .toList(),
+
                       onChanged: (value) {
-                        if (value == null) return;
+                        if (value == null) {
+                          return;
+                        }
 
                         setState(() {
                           _category = value;
@@ -466,36 +558,49 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                 const SizedBox(height: 24),
 
-                //------------------------------------------------
-                // Priority
-                //------------------------------------------------
-                const Text(
-                  "Priority",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                // =================================================
+                // PRIORITY
+                // =================================================
+                _sectionTitle("Priority", textColor),
 
                 const SizedBox(height: 10),
 
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                _dropdownContainer(
+                  cardColor: cardColor,
+                  borderColor: borderColor,
+
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _priority,
+
                       isExpanded: true,
+
+                      dropdownColor: cardColor,
+
+                      icon: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: secondaryTextColor,
+                      ),
+
+                      style: TextStyle(color: textColor, fontSize: 15),
+
                       items: _priorities
                           .map(
-                            (item) => DropdownMenuItem(
+                            (item) => DropdownMenuItem<String>(
                               value: item,
-                              child: Text(item),
+
+                              child: Text(
+                                item,
+                                style: TextStyle(color: textColor),
+                              ),
                             ),
                           )
                           .toList(),
+
                       onChanged: (value) {
-                        if (value == null) return;
+                        if (value == null) {
+                          return;
+                        }
 
                         setState(() {
                           _priority = value;
@@ -507,82 +612,60 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                 const SizedBox(height: 30),
 
-                //------------------------------------------------
-                // Timeline
-                //------------------------------------------------
-                const Text(
-                  "Timeline",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                // =================================================
+                // TIMELINE
+                // =================================================
+                _sectionTitle("Timeline", textColor),
 
                 const SizedBox(height: 12),
 
                 Row(
                   children: [
+                    // =============================================
+                    // START DATE
+                    // =============================================
                     Expanded(
-                      child: InkWell(
+                      child: _dateCard(
+                        textColor: textColor,
+
+                        secondaryTextColor: secondaryTextColor,
+
+                        cardColor: cardColor,
+
+                        borderColor: borderColor,
+
+                        icon: Icons.calendar_month,
+
+                        label: _startDate == null
+                            ? "Start Date"
+                            : "${_startDate!.day}/${_startDate!.month}/${_startDate!.year}",
+
                         onTap: _pickStartDate,
-                        borderRadius: BorderRadius.circular(18),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 16,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.calendar_month,
-                                color: Color(0xff2563EB),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  _startDate == null
-                                      ? "Start Date"
-                                      : "${_startDate!.day}/${_startDate!.month}/${_startDate!.year}",
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ),
                     ),
 
                     const SizedBox(width: 12),
 
+                    // =============================================
+                    // END DATE
+                    // =============================================
                     Expanded(
-                      child: InkWell(
+                      child: _dateCard(
+                        textColor: textColor,
+
+                        secondaryTextColor: secondaryTextColor,
+
+                        cardColor: cardColor,
+
+                        borderColor: borderColor,
+
+                        icon: Icons.event,
+
+                        label: _endDate == null
+                            ? "End Date"
+                            : "${_endDate!.day}/${_endDate!.month}/${_endDate!.year}",
+
                         onTap: _pickEndDate,
-                        borderRadius: BorderRadius.circular(18),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 16,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.event, color: Color(0xff2563EB)),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  _endDate == null
-                                      ? "End Date"
-                                      : "${_endDate!.day}/${_endDate!.month}/${_endDate!.year}",
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ),
                     ),
                   ],
@@ -590,54 +673,81 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                 const SizedBox(height: 30),
 
-                //------------------------------------------------
-                // Members
-                //------------------------------------------------
-                const Text(
-                  "Members",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                // =================================================
+                // MEMBERS
+                // =================================================
+                _sectionTitle("Members", textColor),
 
                 const SizedBox(height: 12),
 
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
+
                   children: _members.map((member) {
                     return Chip(
+                      backgroundColor: isDark
+                          ? const Color(0xff1E293B)
+                          : Colors.white,
+
+                      side: BorderSide(color: borderColor),
+
                       avatar: CircleAvatar(
                         backgroundColor: const Color(0xff2563EB),
+
                         child: Text(
-                          member.substring(0, 1),
-                          style: const TextStyle(color: Colors.white),
+                          member.substring(0, 1).toUpperCase(),
+
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      label: Text(member),
+
+                      label: Text(
+                        member,
+
+                        style: TextStyle(
+                          color: textColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     );
                   }).toList(),
                 ),
 
                 const SizedBox(height: 30),
 
-                //------------------------------------------------
-                // AI Suggestions
-                //------------------------------------------------
-                const Text(
-                  "AI Suggestions",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                // =================================================
+                // AI SUGGESTIONS
+                // =================================================
+                _sectionTitle("AI Suggestions", textColor),
 
                 const SizedBox(height: 12),
 
                 Container(
                   width: double.infinity,
+
                   padding: const EdgeInsets.all(18),
+
                   decoration: BoxDecoration(
-                    color: const Color(0xffEEF4FF),
+                    color: isDark
+                        ? const Color(0xff172554)
+                        : const Color(0xffEEF4FF),
+
                     borderRadius: BorderRadius.circular(20),
+
+                    border: Border.all(
+                      color: isDark
+                          ? const Color(0xff1E40AF)
+                          : Colors.transparent,
+                    ),
                   ),
+
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
+
                     children: [
                       const Icon(Icons.auto_awesome, color: Color(0xff2563EB)),
 
@@ -646,8 +756,12 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
                       Expanded(
                         child: Text(
                           "AImNest recommends breaking your goal into weekly milestones, assigning tasks, creating checkpoints, and tracking progress.",
+
                           style: TextStyle(
-                            color: Colors.grey.shade700,
+                            color: isDark
+                                ? Colors.grey.shade300
+                                : Colors.grey.shade700,
+
                             height: 1.6,
                           ),
                         ),
@@ -658,42 +772,55 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                 const SizedBox(height: 30),
 
-                //------------------------------------------------
-                // Workspace Preview
-                //------------------------------------------------
-                const Text(
-                  "Workspace Preview",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                // =================================================
+                // WORKSPACE PREVIEW
+                // =================================================
+                _sectionTitle("Workspace Preview", textColor),
 
                 const SizedBox(height: 12),
 
                 AnimatedBuilder(
                   animation: _nameController,
+
                   builder: (context, child) {
                     return Container(
                       width: double.infinity,
+
                       padding: const EdgeInsets.all(20),
+
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: cardColor,
+
                         borderRadius: BorderRadius.circular(20),
+
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(.05),
+                            color: Colors.black.withOpacity(isDark ? .25 : .05),
+
                             blurRadius: 12,
+
                             offset: const Offset(0, 5),
                           ),
                         ],
                       ),
+
                       child: Row(
                         children: [
+                          // =======================================
+                          // ICON
+                          // =======================================
                           Container(
                             width: 60,
                             height: 60,
+
                             decoration: BoxDecoration(
-                              color: const Color(0xff2563EB).withOpacity(.12),
+                              color: const Color(
+                                0xff2563EB,
+                              ).withOpacity(isDark ? .18 : .12),
+
                               borderRadius: BorderRadius.circular(18),
                             ),
+
                             child: const Icon(
                               Icons.workspaces_rounded,
                               color: Color(0xff2563EB),
@@ -703,17 +830,27 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                           const SizedBox(width: 16),
 
+                          // =======================================
+                          // PREVIEW DETAILS
+                          // =======================================
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
+
                               children: [
                                 Text(
                                   _nameController.text.isEmpty
                                       ? "Workspace Name"
                                       : _nameController.text,
-                                  style: const TextStyle(
+
+                                  maxLines: 1,
+
+                                  overflow: TextOverflow.ellipsis,
+
+                                  style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
+                                    color: textColor,
                                   ),
                                 ),
 
@@ -721,20 +858,28 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                                 Text(
                                   _category,
-                                  style: TextStyle(color: Colors.grey.shade600),
+
+                                  style: TextStyle(color: secondaryTextColor),
                                 ),
 
                                 const SizedBox(height: 10),
 
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(20),
-                                  child: const LinearProgressIndicator(
+
+                                  child: LinearProgressIndicator(
                                     value: 0,
+
                                     minHeight: 6,
-                                    backgroundColor: Color(0xffE5E7EB),
-                                    valueColor: AlwaysStoppedAnimation(
-                                      Color(0xff2563EB),
-                                    ),
+
+                                    backgroundColor: isDark
+                                        ? Colors.grey.shade700
+                                        : const Color(0xffE5E7EB),
+
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                          Color(0xff2563EB),
+                                        ),
                                   ),
                                 ),
 
@@ -742,8 +887,9 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                                 Text(
                                   "0% Completed",
+
                                   style: TextStyle(
-                                    color: Colors.grey.shade600,
+                                    color: secondaryTextColor,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -758,31 +904,40 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                 const SizedBox(height: 40),
 
-                //------------------------------------------------
-                // Create / Update Workspace Button
-                //------------------------------------------------
+                // =================================================
+                // CREATE / UPDATE BUTTON
+                // =================================================
                 SizedBox(
                   width: double.infinity,
+
                   height: 58,
+
                   child: ElevatedButton.icon(
                     onPressed: _saveWorkspace,
+
                     icon: Icon(
                       _isEditMode
                           ? Icons.save_rounded
                           : Icons.check_circle_outline_rounded,
                       size: 24,
                     ),
+
                     label: Text(
                       _isEditMode ? "Update Workspace" : "Create Workspace",
+
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xff2563EB),
+
                       foregroundColor: Colors.white,
+
                       elevation: 0,
+
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
                       ),
@@ -794,6 +949,159 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================================
+  // SECTION TITLE
+  // ==========================================================
+
+  Widget _sectionTitle(String title, Color color) {
+    return Text(
+      title,
+
+      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
+    );
+  }
+
+  // ==========================================================
+  // INPUT DECORATION
+  // ==========================================================
+
+  InputDecoration _inputDecoration({
+    required String hint,
+    required Color cardColor,
+    required Color textColor,
+    required Color hintColor,
+    required Color iconColor,
+    required Color borderColor,
+    IconData? icon,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+
+      hintStyle: TextStyle(color: hintColor, fontSize: 14),
+
+      prefixIcon: icon == null ? null : Icon(icon, color: iconColor),
+
+      filled: true,
+
+      fillColor: cardColor,
+
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide.none,
+      ),
+
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+
+        borderSide: BorderSide(color: borderColor, width: 0.7),
+      ),
+
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+
+        borderSide: const BorderSide(color: Color(0xff2563EB), width: 1.5),
+      ),
+
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+
+        borderSide: const BorderSide(color: Colors.red),
+      ),
+
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+
+        borderSide: const BorderSide(color: Colors.red, width: 1.5),
+      ),
+    );
+  }
+
+  // ==========================================================
+  // DROPDOWN CONTAINER
+  // ==========================================================
+
+  Widget _dropdownContainer({
+    required Color cardColor,
+    required Color borderColor,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+
+      decoration: BoxDecoration(
+        color: cardColor,
+
+        borderRadius: BorderRadius.circular(18),
+
+        border: Border.all(color: borderColor, width: 0.7),
+      ),
+
+      child: child,
+    );
+  }
+
+  // ==========================================================
+  // DATE CARD
+  // ==========================================================
+
+  Widget _dateCard({
+    required Color textColor,
+    required Color secondaryTextColor,
+    required Color cardColor,
+    required Color borderColor,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+
+      borderRadius: BorderRadius.circular(18),
+
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+
+        decoration: BoxDecoration(
+          color: cardColor,
+
+          borderRadius: BorderRadius.circular(18),
+
+          border: Border.all(color: borderColor, width: 0.7),
+        ),
+
+        child: Row(
+          children: [
+            Icon(icon, color: const Color(0xff2563EB)),
+
+            const SizedBox(width: 10),
+
+            Expanded(
+              child: Text(
+                label,
+
+                maxLines: 1,
+
+                overflow: TextOverflow.ellipsis,
+
+                style: TextStyle(
+                  color: label == "Start Date" || label == "End Date"
+                      ? secondaryTextColor
+                      : textColor,
+
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

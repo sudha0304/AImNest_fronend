@@ -26,26 +26,43 @@ class _DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
 
+    // =========================================================
+    // FADE ANIMATION
+    // =========================================================
+
     _fadeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
+
+    // =========================================================
+    // SLIDE ANIMATION
+    // =========================================================
 
     _slideController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 700),
     );
 
+    // =========================================================
+    // FADE
+    // =========================================================
+
     _fadeAnimation = CurvedAnimation(
       parent: _fadeController,
       curve: Curves.easeInOut,
     );
 
+    // =========================================================
+    // SLIDE
+    // =========================================================
+
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, .15),
+      begin: const Offset(0, 0.15),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOut));
 
+    // Start animations
     _fadeController.forward();
     _slideController.forward();
   }
@@ -54,62 +71,77 @@ class _DashboardScreenState extends State<DashboardScreen>
   void dispose() {
     _fadeController.dispose();
     _slideController.dispose();
+
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    // =========================================================
+    // CURRENT THEME
+    // =========================================================
+
+    final ThemeData theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xffF8FAFC),
+      // =======================================================
+      // THEME-AWARE BACKGROUND
+      // =======================================================
+      backgroundColor: theme.scaffoldBackgroundColor,
 
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
+
           child: SlideTransition(
             position: _slideAnimation,
+
             child: CustomScrollView(
               physics: const BouncingScrollPhysics(),
+
               slivers: [
-                //-------------------------------------------------
-                // Dashboard App Bar
-                //-------------------------------------------------
+                // =================================================
+                // DASHBOARD APP BAR
+                // =================================================
                 const SliverToBoxAdapter(child: DashboardAppBar()),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 18)),
 
-                //-------------------------------------------------
-                // Welcome
-                //-------------------------------------------------
+                // =================================================
+                // WELCOME
+                // =================================================
                 const SliverToBoxAdapter(child: WelcomeSection()),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
-                //-------------------------------------------------
-                // Search
-                //-------------------------------------------------
+                // =================================================
+                // SEARCH
+                // =================================================
                 const SliverToBoxAdapter(child: SearchSection()),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 22)),
 
-                //-------------------------------------------------
-                // AI Assistant
-                //-------------------------------------------------
+                // =================================================
+                // AI ASSISTANT
+                // =================================================
                 const SliverToBoxAdapter(child: AIAssistantCard()),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 30)),
 
-                //-------------------------------------------------
-                // Continue Learning
-                //-------------------------------------------------
+                // =================================================
+                // CONTINUE LEARNING TITLE
+                // =================================================
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
+
                   sliver: SliverToBoxAdapter(
                     child: Text(
-                      "Continue Learning",
+                      'Continue Learning',
+
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
+
+                        color: theme.textTheme.titleLarge?.color,
                       ),
                     ),
                   ),
@@ -117,20 +149,27 @@ class _DashboardScreenState extends State<DashboardScreen>
 
                 const SliverToBoxAdapter(child: SizedBox(height: 14)),
 
+                // =================================================
+                // CONTINUE LEARNING
+                // =================================================
                 const SliverToBoxAdapter(child: ContinueLearning()),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 26)),
 
-                //-------------------------------------------------
-                // Recent Activity
-                //-------------------------------------------------
+                // =================================================
+                // RECENT ACTIVITY TITLE
+                // =================================================
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
+
                   sliver: SliverToBoxAdapter(
                     child: Text(
-                      "Recent Activity",
+                      'Recent Activity',
+
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
+
+                        color: theme.textTheme.titleLarge?.color,
                       ),
                     ),
                   ),
@@ -138,8 +177,12 @@ class _DashboardScreenState extends State<DashboardScreen>
 
                 const SliverToBoxAdapter(child: SizedBox(height: 14)),
 
+                // =================================================
+                // RECENT ACTIVITY
+                // =================================================
                 const SliverToBoxAdapter(child: RecentActivity()),
 
+                // Bottom spacing for NavigationBar
                 const SliverToBoxAdapter(child: SizedBox(height: 100)),
               ],
             ),

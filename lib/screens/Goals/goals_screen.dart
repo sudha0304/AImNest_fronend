@@ -17,13 +17,17 @@ class LearningScreen extends StatefulWidget {
 class _LearningScreenState extends State<LearningScreen> {
   final TextEditingController _searchController = TextEditingController();
 
+  // ============================================================
+  // CATEGORIES
+  // ============================================================
+
   final List<String> categories = [
-    "AWS",
-    "Docker",
-    "Linux",
-    "Kubernetes",
-    "Flutter",
-    "Python",
+    'AWS',
+    'Docker',
+    'Linux',
+    'Kubernetes',
+    'Flutter',
+    'Python',
   ];
 
   @override
@@ -32,38 +36,101 @@ class _LearningScreenState extends State<LearningScreen> {
     super.dispose();
   }
 
+  // ============================================================
+  // BUILD
+  // ============================================================
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final ThemeData theme = Theme.of(context);
+
+    final bool isDarkMode = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: const Color(0xffF8FAFC),
+      // ==========================================================
+      // THEME-AWARE BACKGROUND
+      // ==========================================================
+      backgroundColor: theme.scaffoldBackgroundColor,
 
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
+
           slivers: [
-            //------------------------------------------------
-            // Header
-            //------------------------------------------------
+            // ====================================================
+            // HEADER
+            // ====================================================
             const SliverToBoxAdapter(child: LearningHeader()),
 
-            //------------------------------------------------
-            // Search
-            //------------------------------------------------
+            // ====================================================
+            // SEARCH
+            // ====================================================
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+
                 child: TextField(
                   controller: _searchController,
+
+                  style: TextStyle(
+                    color: isDarkMode ? Colors.white : Colors.black87,
+                  ),
+
                   decoration: InputDecoration(
-                    hintText: "Search Courses",
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    // ------------------------------------------------
+                    // HINT
+                    // ------------------------------------------------
+                    hintText: 'Search Courses',
+
+                    hintStyle: TextStyle(
+                      color: isDarkMode
+                          ? Colors.grey.shade500
+                          : Colors.grey.shade600,
+                    ),
+
+                    // ------------------------------------------------
+                    // SEARCH ICON
+                    // ------------------------------------------------
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+
+                      color: isDarkMode
+                          ? Colors.grey.shade400
+                          : Colors.grey.shade600,
+                    ),
+
+                    // ------------------------------------------------
+                    // BACKGROUND
+                    // ------------------------------------------------
                     filled: true,
-                    fillColor: Colors.white,
+
+                    fillColor: theme.cardColor,
+
+                    // ------------------------------------------------
+                    // BORDER
+                    // ------------------------------------------------
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(18),
+
                       borderSide: BorderSide.none,
+                    ),
+
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+
+                      borderSide: BorderSide.none,
+                    ),
+
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+
+                      borderSide: BorderSide(
+                        color: isDarkMode
+                            ? const Color(0xff8B6CFF)
+                            : const Color(0xff2563EB),
+
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -72,20 +139,10 @@ class _LearningScreenState extends State<LearningScreen> {
 
             const SliverToBoxAdapter(child: SizedBox(height: 28)),
 
-            //------------------------------------------------
-            // Continue Learning
-            //------------------------------------------------
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  "Continue Learning",
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
+            // ====================================================
+            // CONTINUE LEARNING
+            // ====================================================
+            _sectionTitle(context, 'Continue Learning'),
 
             const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
@@ -93,31 +150,26 @@ class _LearningScreenState extends State<LearningScreen> {
 
             const SliverToBoxAdapter(child: SizedBox(height: 28)),
 
-            //------------------------------------------------
-            // Categories
-            //------------------------------------------------
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  "Categories",
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
+            // ====================================================
+            // CATEGORIES
+            // ====================================================
+            _sectionTitle(context, 'Categories'),
 
             const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 48,
+
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
+
                   scrollDirection: Axis.horizontal,
+
                   itemCount: categories.length,
+
                   separatorBuilder: (_, __) => const SizedBox(width: 12),
+
                   itemBuilder: (context, index) {
                     return CategoryChip(title: categories[index]);
                   },
@@ -127,20 +179,10 @@ class _LearningScreenState extends State<LearningScreen> {
 
             const SliverToBoxAdapter(child: SizedBox(height: 30)),
 
-            //------------------------------------------------
-            // My Courses
-            //------------------------------------------------
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  "My Courses",
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
+            // ====================================================
+            // MY COURSES
+            // ====================================================
+            _sectionTitle(context, 'My Courses'),
 
             const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
@@ -148,20 +190,10 @@ class _LearningScreenState extends State<LearningScreen> {
 
             const SliverToBoxAdapter(child: SizedBox(height: 28)),
 
-            //------------------------------------------------
-            // Certificates
-            //------------------------------------------------
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  "Certificates",
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
+            // ====================================================
+            // CERTIFICATES
+            // ====================================================
+            _sectionTitle(context, 'Certificates'),
 
             const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
@@ -169,27 +201,42 @@ class _LearningScreenState extends State<LearningScreen> {
 
             const SliverToBoxAdapter(child: SizedBox(height: 28)),
 
-            //------------------------------------------------
-            // Recommended
-            //------------------------------------------------
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  "Recommended",
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
+            // ====================================================
+            // RECOMMENDED
+            // ====================================================
+            _sectionTitle(context, 'Recommended'),
 
             const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
             const SliverToBoxAdapter(child: RecommendationCard()),
 
+            // Bottom spacing
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // SECTION TITLE
+  // ============================================================
+
+  SliverPadding _sectionTitle(BuildContext context, String title) {
+    final ThemeData theme = Theme.of(context);
+
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+
+      sliver: SliverToBoxAdapter(
+        child: Text(
+          title,
+
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+
+            color: theme.textTheme.titleLarge?.color,
+          ),
         ),
       ),
     );

@@ -22,7 +22,15 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
   void initState() {
     super.initState();
 
+    // ==========================================================
+    // CREATE PARTICLES
+    // ==========================================================
+
     particles = List.generate(18, (index) => _LightParticle(random));
+
+    // ==========================================================
+    // ANIMATION
+    // ==========================================================
 
     _controller = AnimationController(
       vsync: this,
@@ -38,17 +46,31 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
 
   @override
   Widget build(BuildContext context) {
+    // ==========================================================
+    // CURRENT THEME
+    // ==========================================================
+
+    final ThemeData theme = Theme.of(context);
+
+    final bool isDarkMode = theme.brightness == Brightness.dark;
+
     return AnimatedBuilder(
       animation: _controller,
+
       builder: (context, child) {
         return CustomPaint(
-          painter: _BackgroundPainter(particles, _controller.value),
+          painter: _BackgroundPainter(particles, _controller.value, isDarkMode),
+
           child: widget.child,
         );
       },
     );
   }
 }
+
+// =============================================================
+// LIGHT PARTICLE
+// =============================================================
 
 class _LightParticle {
   double x;
@@ -65,48 +87,92 @@ class _LightParticle {
       opacity = 0.2 + random.nextDouble() * 0.6;
 }
 
+// =============================================================
+// BACKGROUND PAINTER
+// =============================================================
+
 class _BackgroundPainter extends CustomPainter {
   final List<_LightParticle> particles;
   final double progress;
+  final bool isDarkMode;
 
-  _BackgroundPainter(this.particles, this.progress);
+  _BackgroundPainter(this.particles, this.progress, this.isDarkMode);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bgPaint = Paint()..color = const Color(0xffF8FAFC);
+    // ==========================================================
+    // BACKGROUND COLOR
+    // ==========================================================
+
+    final Paint bgPaint = Paint()
+      ..color = isDarkMode ? const Color(0xff0F1020) : const Color(0xffF8FAFC);
 
     canvas.drawRect(Offset.zero & size, bgPaint);
 
-    for (final p in particles) {
-      final y = ((p.startY + progress * p.speed) % 1.2) * size.height - 100;
+    // ==========================================================
+    // PARTICLES
+    // ==========================================================
 
-      final paint = Paint()
+    for (final p in particles) {
+      final double y =
+          ((p.startY + progress * p.speed) % 1.2) * size.height - 100;
+
+      final Rect particleRect = Rect.fromLTWH(p.x * size.width, y, 2, p.length);
+
+      // ========================================================
+      // PARTICLE COLORS
+      // ========================================================
+
+      final Color particleColor = isDarkMode
+          ? const Color(0xff8B7CFF)
+          : Colors.white;
+
+      final double particleOpacity = isDarkMode ? p.opacity * 0.45 : p.opacity;
+
+      // ========================================================
+      // PARTICLE GRADIENT
+      // ========================================================
+
+      final Paint paint = Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
+
           colors: [
-            Colors.white.withOpacity(0),
-            Colors.white.withOpacity(p.opacity),
-            Colors.white.withOpacity(0),
+            particleColor.withValues(alpha: 0),
+
+            particleColor.withValues(alpha: particleOpacity),
+
+            particleColor.withValues(alpha: 0),
           ],
-        ).createShader(Rect.fromLTWH(p.x * size.width, y, 2, p.length));
+        ).createShader(particleRect);
+
+      // ========================================================
+      // PARTICLE LINE
+      // ========================================================
 
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(p.x * size.width, y, 2, p.length),
-          const Radius.circular(10),
-        ),
+        RRect.fromRectAndRadius(particleRect, const Radius.circular(10)),
         paint,
       );
 
+      // ========================================================
+      // PARTICLE GLOW
+      // ========================================================
+
       canvas.drawCircle(
         Offset(p.x * size.width, y + p.length),
+
         3,
-        Paint()..color = Colors.white.withOpacity(p.opacity),
+
+        Paint()..color = particleColor.withValues(alpha: particleOpacity),
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _BackgroundPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.isDarkMode != isDarkMode;
+  }
 }

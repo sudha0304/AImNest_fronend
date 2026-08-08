@@ -7,26 +7,46 @@ class MenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    final bool isDarkMode = theme.brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
+
       child: Container(
         width: 62,
         height: 62,
+
         decoration: BoxDecoration(
-          color: Colors.white,
+          // =====================================================
+          // BUTTON BACKGROUND
+          // =====================================================
+          color: theme.cardColor,
+
           shape: BoxShape.circle,
+
+          // =====================================================
+          // SHADOW
+          // =====================================================
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(.08),
+              color: Colors.black.withValues(alpha: isDarkMode ? 0.30 : 0.08),
+
               blurRadius: 25,
+
               spreadRadius: 1,
+
               offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: const Icon(
+
+        child: Icon(
           Icons.menu_rounded,
-          color: Color(0xff2B1F8A),
+
+          color: isDarkMode ? const Color(0xffB9A7FF) : const Color(0xff2B1F8A),
+
           size: 34,
         ),
       ),
