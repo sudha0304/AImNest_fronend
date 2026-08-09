@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 class WorkspaceHeader extends StatelessWidget {
-  const WorkspaceHeader({super.key});
+  final VoidCallback? onFilterTap;
+
+  const WorkspaceHeader({super.key, this.onFilterTap});
 
   @override
   Widget build(BuildContext context) {
@@ -51,8 +53,6 @@ class WorkspaceHeader extends StatelessWidget {
             width: 50,
 
             decoration: BoxDecoration(
-              // Light: white
-              // Dark: theme card color
               color: theme.cardColor,
 
               borderRadius: BorderRadius.circular(16),
@@ -71,11 +71,7 @@ class WorkspaceHeader extends StatelessWidget {
             ),
 
             child: IconButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Filter Coming Soon')),
-                );
-              },
+              onPressed: onFilterTap,
 
               icon: Icon(
                 Icons.tune_rounded,
