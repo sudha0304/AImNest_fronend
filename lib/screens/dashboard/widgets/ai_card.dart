@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 class AIAssistantCard extends StatefulWidget {
-  const AIAssistantCard({super.key});
+  final VoidCallback? onAskAI;
+
+  const AIAssistantCard({super.key, this.onAskAI});
 
   @override
   State<AIAssistantCard> createState() => _AIAssistantCardState();
@@ -60,17 +62,13 @@ class _AIAssistantCardState extends State<AIAssistantCard>
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-
       child: AnimatedBuilder(
         animation: _controller,
-
         builder: (context, child) {
           return Transform.scale(
             scale: _scaleAnimation.value,
-
             child: Container(
               padding: const EdgeInsets.all(22),
-
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(28),
 
@@ -80,7 +78,6 @@ class _AIAssistantCardState extends State<AIAssistantCard>
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-
                   colors: [
                     Color(0xff2563EB),
                     Color(0xff4F46E5),
@@ -96,11 +93,8 @@ class _AIAssistantCardState extends State<AIAssistantCard>
                     color: isDarkMode
                         ? const Color(0xff6C3BFF).withValues(alpha: 0.45)
                         : Colors.blue.withValues(alpha: 0.35),
-
                     blurRadius: _glowAnimation.value,
-
                     spreadRadius: 2,
-
                     offset: const Offset(0, 10),
                   ),
                 ],
@@ -113,60 +107,47 @@ class _AIAssistantCardState extends State<AIAssistantCard>
                   // =================================================
                   Row(
                     children: [
-                      // =============================================
+                      // =================================================
                       // AI ICON
-                      // =============================================
+                      // =================================================
                       Container(
                         height: 68,
                         width: 68,
-
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(
                             alpha: isDarkMode ? 0.22 : 0.18,
                           ),
-
                           shape: BoxShape.circle,
                         ),
-
                         child: const Icon(
                           Icons.smart_toy_rounded,
-
                           color: Colors.white,
-
                           size: 36,
                         ),
                       ),
 
                       const SizedBox(width: 18),
 
-                      // =============================================
+                      // =================================================
                       // AI TITLE
-                      // =============================================
+                      // =================================================
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-
                           children: [
                             const Text(
                               'AImNest AI',
-
                               style: TextStyle(
                                 color: Colors.white,
-
                                 fontSize: 23,
-
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-
                             const SizedBox(height: 6),
-
                             Text(
                               'Your personal learning mentor',
-
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.85),
-
                                 fontSize: 15,
                               ),
                             ),
@@ -184,15 +165,11 @@ class _AIAssistantCardState extends State<AIAssistantCard>
                   Text(
                     'Ask questions, generate study plans, '
                     'prepare for interviews and stay on track every day.',
-
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.92),
-
                       height: 1.6,
-
                       fontSize: 15,
                     ),
-
                     textAlign: TextAlign.center,
                   ),
 
@@ -210,9 +187,7 @@ class _AIAssistantCardState extends State<AIAssistantCard>
                           value: '12',
                         ),
                       ),
-
                       const SizedBox(width: 12),
-
                       Expanded(
                         child: _buildStatCard(
                           icon: Icons.track_changes_rounded,
@@ -220,9 +195,7 @@ class _AIAssistantCardState extends State<AIAssistantCard>
                           value: '74%',
                         ),
                       ),
-
                       const SizedBox(width: 12),
-
                       Expanded(
                         child: _buildStatCard(
                           icon: Icons.local_fire_department_rounded,
@@ -241,39 +214,24 @@ class _AIAssistantCardState extends State<AIAssistantCard>
                   SizedBox(
                     width: double.infinity,
                     height: 55,
-
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('AI Assistant Coming Soon'),
-                          ),
-                        );
-                      },
-
+                      onPressed: widget.onAskAI,
                       icon: const Icon(Icons.auto_awesome, color: Colors.blue),
-
                       label: const Text(
                         'Ask AImNest AI',
-
                         style: TextStyle(
                           fontSize: 17,
-
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDarkMode
                             ? const Color(0xffF1F0FF)
                             : Colors.white,
-
                         foregroundColor: isDarkMode
                             ? const Color(0xff5B3FD4)
                             : Colors.blue,
-
                         elevation: 0,
-
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
@@ -288,15 +246,11 @@ class _AIAssistantCardState extends State<AIAssistantCard>
                   // =================================================
                   Align(
                     alignment: Alignment.centerLeft,
-
                     child: Text(
                       'Try asking:',
-
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.90),
-
                         fontWeight: FontWeight.bold,
-
                         fontSize: 15,
                       ),
                     ),
@@ -310,7 +264,6 @@ class _AIAssistantCardState extends State<AIAssistantCard>
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
-
                     children: [
                       _chip('Create DevOps Roadmap'),
                       _chip('Interview Questions'),
@@ -338,39 +291,27 @@ class _AIAssistantCardState extends State<AIAssistantCard>
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
-
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.12),
-
         borderRadius: BorderRadius.circular(18),
       ),
-
       child: Column(
         children: [
           Icon(icon, color: Colors.white, size: 24),
-
           const SizedBox(height: 8),
-
           Text(
             value,
-
             style: const TextStyle(
               color: Colors.white,
-
               fontSize: 20,
-
               fontWeight: FontWeight.bold,
             ),
           ),
-
           const SizedBox(height: 4),
-
           Text(
             title,
-
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.85),
-
               fontSize: 12,
             ),
           ),
@@ -386,19 +327,14 @@ class _AIAssistantCardState extends State<AIAssistantCard>
   Widget _chip(String text) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.15),
-
         borderRadius: BorderRadius.circular(30),
       ),
-
       child: Text(
         text,
-
         style: const TextStyle(
           color: Colors.white,
-
           fontWeight: FontWeight.w600,
         ),
       ),

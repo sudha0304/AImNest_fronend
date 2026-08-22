@@ -8,7 +8,13 @@ import 'widgets/continue_learning.dart';
 import 'widgets/recent_activity.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  // ============================================================
+  // OPEN AI CALLBACK
+  // ============================================================
+
+  final VoidCallback onOpenAI;
+
+  const DashboardScreen({super.key, required this.onOpenAI});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -21,6 +27,10 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
+
+  // ============================================================
+  // INIT
+  // ============================================================
 
   @override
   void initState() {
@@ -62,10 +72,17 @@ class _DashboardScreenState extends State<DashboardScreen>
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOut));
 
-    // Start animations
+    // =========================================================
+    // START ANIMATIONS
+    // =========================================================
+
     _fadeController.forward();
     _slideController.forward();
   }
+
+  // ============================================================
+  // DISPOSE
+  // ============================================================
 
   @override
   void dispose() {
@@ -75,20 +92,23 @@ class _DashboardScreenState extends State<DashboardScreen>
     super.dispose();
   }
 
+  // ============================================================
+  // BUILD
+  // ============================================================
+
   @override
   Widget build(BuildContext context) {
-    // =========================================================
-    // CURRENT THEME
-    // =========================================================
-
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
       // =======================================================
-      // THEME-AWARE BACKGROUND
+      // BACKGROUND
       // =======================================================
       backgroundColor: theme.scaffoldBackgroundColor,
 
+      // =======================================================
+      // BODY
+      // =======================================================
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -124,7 +144,25 @@ class _DashboardScreenState extends State<DashboardScreen>
                 // =================================================
                 // AI ASSISTANT
                 // =================================================
-                const SliverToBoxAdapter(child: AIAssistantCard()),
+                //
+                // The callback is passed to the AI card.
+                //
+                // When the Ask AImNest AI action calls
+                // this callback:
+                //
+                // Dashboard
+                //      ↓
+                // HomeScreen._changeTab(2)
+                //      ↓
+                // AI Screen
+                //
+                // =================================================
+                SliverToBoxAdapter(
+                  child: GestureDetector(
+                    onTap: widget.onOpenAI,
+                    child: const AIAssistantCard(),
+                  ),
+                ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 30)),
 
@@ -137,10 +175,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   sliver: SliverToBoxAdapter(
                     child: Text(
                       'Continue Learning',
-
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-
                         color: theme.textTheme.titleLarge?.color,
                       ),
                     ),
@@ -165,10 +201,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   sliver: SliverToBoxAdapter(
                     child: Text(
                       'Recent Activity',
-
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-
                         color: theme.textTheme.titleLarge?.color,
                       ),
                     ),
@@ -182,7 +216,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 // =================================================
                 const SliverToBoxAdapter(child: RecentActivity()),
 
-                // Bottom spacing for NavigationBar
+                // =================================================
+                // BOTTOM SPACE
+                // =================================================
                 const SliverToBoxAdapter(child: SizedBox(height: 100)),
               ],
             ),
