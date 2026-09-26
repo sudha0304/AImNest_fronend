@@ -327,7 +327,7 @@ class _LearningScreenState extends State<LearningScreen> {
                             color: selected
                                 ? primaryColor
                                 : isDark
-                                ? Colors.white.withOpacity(.08)
+                                ? Colors.white.withValues(alpha: .08)
                                 : Colors.grey.shade200,
                           ),
                         ),
@@ -502,7 +502,7 @@ class _LearningScreenState extends State<LearningScreen> {
 
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(.10),
+              color: Colors.black.withValues(alpha: .10),
 
               blurRadius: 14,
 
@@ -525,7 +525,7 @@ class _LearningScreenState extends State<LearningScreen> {
                   height: 48,
 
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(.15),
+                    color: Colors.white.withValues(alpha: .15),
 
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -568,7 +568,7 @@ class _LearningScreenState extends State<LearningScreen> {
                         overflow: TextOverflow.ellipsis,
 
                         style: TextStyle(
-                          color: Colors.white.withOpacity(.75),
+                          color: Colors.white.withValues(alpha: .75),
 
                           fontSize: 11,
                         ),
@@ -617,7 +617,7 @@ class _LearningScreenState extends State<LearningScreen> {
 
                 minHeight: 7,
 
-                backgroundColor: Colors.white.withOpacity(.18),
+                backgroundColor: Colors.white.withValues(alpha: .18),
 
                 valueColor: const AlwaysStoppedAnimation(Colors.white),
               ),
@@ -629,7 +629,7 @@ class _LearningScreenState extends State<LearningScreen> {
               '$completedTasks / ${tasks.length} Tasks Completed',
 
               style: TextStyle(
-                color: Colors.white.withOpacity(.78),
+                color: Colors.white.withValues(alpha: .78),
 
                 fontSize: 10,
               ),
@@ -716,13 +716,13 @@ class _LearningScreenState extends State<LearningScreen> {
 
           border: Border.all(
             color: isDark
-                ? Colors.white.withOpacity(.06)
+                ? Colors.white.withValues(alpha: .06)
                 : Colors.grey.shade200,
           ),
 
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(isDark ? .08 : .035),
+              color: Colors.black.withValues(alpha: isDark ? .08 : .035),
 
               blurRadius: 12,
 
@@ -745,7 +745,7 @@ class _LearningScreenState extends State<LearningScreen> {
                   height: 48,
 
                   decoration: BoxDecoration(
-                    color: color.withOpacity(.12),
+                    color: color.withValues(alpha: .12),
 
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -830,7 +830,7 @@ class _LearningScreenState extends State<LearningScreen> {
                 minHeight: 7,
 
                 backgroundColor: isDark
-                    ? Colors.white.withOpacity(.07)
+                    ? Colors.white.withValues(alpha: .07)
                     : Colors.grey.shade200,
 
                 valueColor: AlwaysStoppedAnimation(color),
@@ -916,7 +916,7 @@ class _LearningScreenState extends State<LearningScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
 
       decoration: BoxDecoration(
-        color: color.withOpacity(.10),
+        color: color.withValues(alpha: .10),
 
         borderRadius: BorderRadius.circular(20),
       ),
@@ -958,7 +958,7 @@ class _LearningScreenState extends State<LearningScreen> {
           Icon(
             Icons.flag_outlined,
             size: 45,
-            color: secondaryTextColor.withOpacity(.45),
+            color: secondaryTextColor.withValues(alpha: .45),
           ),
 
           const SizedBox(height: 12),
@@ -1162,7 +1162,7 @@ class _LearningScreenState extends State<LearningScreen> {
                     const SizedBox(height: 12),
 
                     DropdownButtonFormField<String>(
-                      value: category,
+                      initialValue: category,
 
                       dropdownColor: isDark
                           ? const Color(0xFF20243D)
@@ -1204,7 +1204,7 @@ class _LearningScreenState extends State<LearningScreen> {
                     const SizedBox(height: 12),
 
                     DropdownButtonFormField<String>(
-                      value: priority,
+                      initialValue: priority,
 
                       dropdownColor: isDark
                           ? const Color(0xFF20243D)
@@ -1604,8 +1604,6 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
         ? Colors.grey.shade400
         : Colors.grey.shade600;
 
-    final int percentage = (_progress * 100).round();
-
     return Container(
       height: MediaQuery.of(context).size.height * .90,
 
@@ -1648,7 +1646,7 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
                   height: 50,
 
                   decoration: BoxDecoration(
-                    color: primaryColor.withOpacity(.12),
+                    color: primaryColor.withValues(alpha: .12),
 
                     borderRadius: BorderRadius.circular(15),
                   ),
@@ -1884,7 +1882,7 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
                   minHeight: 9,
 
                   backgroundColor: widget.isDark
-                      ? Colors.white.withOpacity(.08)
+                      ? Colors.white.withValues(alpha: .08)
                       : Colors.grey.shade200,
 
                   valueColor: const AlwaysStoppedAnimation(primaryColor),
@@ -2038,7 +2036,7 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
             padding: const EdgeInsets.symmetric(vertical: 14),
 
             decoration: BoxDecoration(
-              color: greenColor.withOpacity(.10),
+              color: greenColor.withValues(alpha: .10),
 
               borderRadius: BorderRadius.circular(14),
             ),
@@ -2216,7 +2214,7 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
                   icon: Icon(
                     Icons.delete_outline_rounded,
 
-                    color: redColor.withOpacity(.70),
+                    color: redColor.withValues(alpha: .70),
 
                     size: 20,
                   ),
@@ -2373,8 +2371,8 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
 
                       decoration: BoxDecoration(
                         color: completed
-                            ? greenColor.withOpacity(.12)
-                            : primaryColor.withOpacity(.08),
+                            ? greenColor.withValues(alpha: .12)
+                            : primaryColor.withValues(alpha: .08),
 
                         shape: BoxShape.circle,
                       ),
@@ -2419,7 +2417,7 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
                     icon: Icon(
                       Icons.delete_outline_rounded,
 
-                      color: redColor.withOpacity(.70),
+                      color: redColor.withValues(alpha: .70),
 
                       size: 20,
                     ),
@@ -2526,7 +2524,7 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
             Icons.inbox_outlined,
             size: 42,
 
-            color: secondaryTextColor.withOpacity(.45),
+            color: secondaryTextColor.withValues(alpha: .45),
           ),
 
           const SizedBox(height: 10),

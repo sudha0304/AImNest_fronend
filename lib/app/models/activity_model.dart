@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:almnest_app/app/core/icon_data_resolver.dart';
 
 class ActivityModel {
   final IconData icon;
@@ -35,7 +36,7 @@ class ActivityModel {
   Map<String, dynamic> toMap() {
     return {
       'icon': icon.codePoint,
-      'color': color.value,
+      'color': color.toARGB32(),
       'title': title,
       'subtitle': subtitle,
       'time': time,
@@ -44,10 +45,7 @@ class ActivityModel {
 
   factory ActivityModel.fromMap(Map<String, dynamic> map) {
     return ActivityModel(
-      icon: IconData(
-        map['icon'],
-        fontFamily: 'MaterialIcons',
-      ),
+      icon: materialIconFromCodePoint(map['icon'] as int),
       color: Color(map['color']),
       title: map['title'] ?? '',
       subtitle: map['subtitle'] ?? '',

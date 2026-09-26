@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:almnest_app/app/core/icon_data_resolver.dart';
 
 class QuickActionModel {
   final String title;
@@ -41,7 +42,7 @@ class QuickActionModel {
     return QuickActionModel(
       title: map['title']?.toString() ?? '',
       subtitle: map['subtitle']?.toString() ?? '',
-      icon: IconData(map['icon'] as int, fontFamily: 'MaterialIcons'),
+      icon: materialIconFromCodePoint(map['icon'] as int),
       color: Color(map['color'] as int),
     );
   }

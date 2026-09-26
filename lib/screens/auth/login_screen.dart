@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../services/api/api_client.dart';
+import '../../services/auth/token_storage.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,7 +18,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   final TextEditingController _passwordController = TextEditingController();
 
+  final ApiClient _apiClient = ApiClient();
+  final TokenStorage _tokenStorage = TokenStorage();
+
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -25,17 +31,138 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _login() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.pushReplacementNamed(context, AppRoutes.home);
+  Future<void> _login() async {
+    // Validate form
+    if (!_formKey.currentState!.validate()) {
+      return;
     }
+
+    // Hide keyboard
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Call backend login API
+      final result = await _apiClient.login(
+        email: _usernameController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      final int statusCode = result['statusCode'] as int;
+
+      final Map<String, dynamic> data = result['data'] as Map<String, dynamic>;
+
+      if (!mounted) {
+        return;
+      }
+
+      // ----------------------------------------------------------
+      // LOGIN SUCCESS
+      // ----------------------------------------------------------
+      if (statusCode >= 200 && statusCode < 300) {
+        final String? accessToken = data['accessToken'] as String?;
+
+        final String? refreshToken = data['refreshToken'] as String?;
+
+        // Make sure backend returned both tokens
+        if (accessToken == null || accessToken.isEmpty) {
+          throw Exception('Login response did not contain an access token.');
+        }
+
+        if (refreshToken == null || refreshToken.isEmpty) {
+          throw Exception('Login response did not contain a refresh token.');
+        }
+
+        // Save tokens securely
+        await _tokenStorage.saveTokens(
+          accessToken: accessToken,
+          refreshToken: refreshToken,
+        );
+
+        if (!mounted) {
+          return;
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Login successful'),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        // Go to Home
+        Navigator.pushReplacementNamed(context, AppRoutes.home);
+      }
+      // ----------------------------------------------------------
+      // LOGIN FAILED
+      // ----------------------------------------------------------
+      else {
+        final String message = _getErrorMessage(data);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      debugPrint('LOGIN ERROR: $e');
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to connect to the server. Please try again.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  String _getErrorMessage(Map<String, dynamic> data) {
+    final dynamic detail = data['detail'];
+
+    // FastAPI string error
+    if (detail is String && detail.trim().isNotEmpty) {
+      return detail;
+    }
+
+    // FastAPI validation error
+    if (detail is List && detail.isNotEmpty) {
+      final dynamic firstError = detail.first;
+
+      if (firstError is Map<String, dynamic>) {
+        final dynamic message = firstError['msg'];
+
+        if (message is String && message.trim().isNotEmpty) {
+          return message;
+        }
+      }
+    }
+
+    // Generic backend message
+    final dynamic message = data['message'];
+
+    if (message is String && message.trim().isNotEmpty) {
+      return message;
+    }
+
+    return 'Login failed. Please check your email and password.';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xffF8F8FB),
-
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 30),
@@ -45,6 +172,9 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const SizedBox(height: 10),
 
+                // ------------------------------------------------
+                // Title
+                // ------------------------------------------------
                 const Text(
                   "SIGN IN",
                   style: TextStyle(
@@ -56,15 +186,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 5),
 
-                //------------------------------------------------
-                // Logo (Same as Signup)
-                //------------------------------------------------
+                // ------------------------------------------------
+                // Logo
+                // ------------------------------------------------
                 Image.asset(
                   "assets/images/almnest_logo.png",
                   width: 250,
                   height: 250,
                   fit: BoxFit.contain,
                 ),
+
                 const SizedBox(height: 5),
 
                 const Text(
@@ -78,15 +209,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 25),
 
-                //------------------------------------------------
-                // Username
-                //------------------------------------------------
+                // ------------------------------------------------
+                // Username / Email
+                // ------------------------------------------------
                 TextFormField(
                   controller: _usernameController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  enabled: !_isLoading,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return "Enter Username";
                     }
+
                     return null;
                   },
                   decoration: InputDecoration(
@@ -100,16 +235,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 18),
 
-                //------------------------------------------------
+                // ------------------------------------------------
                 // Password
-                //------------------------------------------------
+                // ------------------------------------------------
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  enabled: !_isLoading,
+                  onFieldSubmitted: (_) {
+                    if (!_isLoading) {
+                      _login();
+                    }
+                  },
                   validator: (value) {
                     if (value == null || value.length < 6) {
                       return "Minimum 6 characters";
                     }
+
                     return null;
                   },
                   decoration: InputDecoration(
@@ -121,11 +264,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
+                      onPressed: _isLoading
+                          ? null
+                          : () {
+                              setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              });
+                            },
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(15),
@@ -133,10 +278,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
+                // ------------------------------------------------
+                // Forgot Password
+                // ------------------------------------------------
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: _isLoading ? null : () {},
                     child: const Text(
                       "Forgot Password?",
                       style: TextStyle(color: Color(0xff163D7A)),
@@ -146,29 +294,42 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 5),
 
-                //------------------------------------------------
+                // ------------------------------------------------
                 // Login Button
-                //------------------------------------------------
+                // ------------------------------------------------
                 SizedBox(
                   width: double.infinity,
                   height: 55,
                   child: ElevatedButton(
-                    onPressed: _login,
+                    onPressed: _isLoading ? null : _login,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xff143E7A),
                       foregroundColor: Colors.white,
+                      disabledBackgroundColor: const Color(0xff8A9BB5),
+                      disabledForegroundColor: Colors.white,
                       elevation: 6,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),
-                    child: const Text(
-                      "Login",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Text(
+                            "Login",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
 
@@ -181,6 +342,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 18),
 
+                // ------------------------------------------------
+                // Social Login
+                // ------------------------------------------------
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
@@ -194,10 +358,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const Text("Don't have an account?"),
 
+                // ------------------------------------------------
+                // Sign Up
+                // ------------------------------------------------
                 TextButton(
-                  onPressed: () {
-                    Navigator.pushNamed(context, AppRoutes.signup);
-                  },
+                  onPressed: _isLoading
+                      ? null
+                      : () {
+                          Navigator.pushNamed(context, AppRoutes.signup);
+                        },
                   child: const Text(
                     "Sign up",
                     style: TextStyle(
@@ -224,7 +393,10 @@ class _LoginScreenState extends State<LoginScreen> {
         color: Colors.white,
         border: Border.all(color: Colors.grey.shade300),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(.04), blurRadius: 10),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+          ),
         ],
       ),
       child: Icon(icon, color: const Color(0xff163D7A), size: 30),
@@ -240,7 +412,10 @@ class _LoginScreenState extends State<LoginScreen> {
         color: Colors.white,
         border: Border.all(color: Colors.grey.shade300),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(.04), blurRadius: 10),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+          ),
         ],
       ),
       child: const Center(

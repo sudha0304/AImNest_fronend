@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../services/api/api_client.dart';
 
 class OTPScreen extends StatefulWidget {
-  const OTPScreen({super.key});
+  final String email;
+
+  const OTPScreen({super.key, required this.email});
 
   @override
   State<OTPScreen> createState() => _OTPScreenState();
 }
 
 class _OTPScreenState extends State<OTPScreen> {
+  final ApiClient _apiClient = ApiClient();
+
   final List<TextEditingController> controllers = List.generate(
     6,
     (_) => TextEditingController(),
   );
 
   final List<FocusNode> focusNodes = List.generate(6, (_) => FocusNode());
+
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -30,6 +37,10 @@ class _OTPScreenState extends State<OTPScreen> {
     super.dispose();
   }
 
+  String get _otp {
+    return controllers.map((controller) => controller.text).join();
+  }
+
   Widget otpBox(int index) {
     return SizedBox(
       width: 45,
@@ -40,7 +51,7 @@ class _OTPScreenState extends State<OTPScreen> {
         textAlign: TextAlign.center,
         maxLength: 1,
         decoration: InputDecoration(
-          counterText: "",
+          counterText: '',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
         onChanged: (value) {
@@ -54,18 +65,72 @@ class _OTPScreenState extends State<OTPScreen> {
     );
   }
 
-  void verifyOtp() {
-    final otp = controllers.map((e) => e.text).join();
+  Future<void> verifyOtp() async {
+    final otp = _otp;
 
-    if (otp == "123456") {
-      Navigator.pushReplacementNamed(context, AppRoutes.home);
-    } else {
+    if (otp.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
+          content: Text('Please enter the 6-digit OTP'),
           backgroundColor: Colors.red,
-          content: Text("Invalid OTP"),
         ),
       );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final result = await _apiClient.verifyOtp(email: widget.email, otp: otp);
+
+      final int statusCode = result['statusCode'] as int;
+      final Map<String, dynamic> data = result['data'] as Map<String, dynamic>;
+
+      if (!mounted) {
+        return;
+      }
+
+      if (statusCode >= 200 && statusCode < 300) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('OTP verified successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        Navigator.pushReplacementNamed(context, AppRoutes.home);
+      } else {
+        final message =
+            data['detail'] ?? data['message'] ?? 'Invalid or expired OTP';
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message.toString()),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('OTP VERIFY ERROR: $e');
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to connect to the server. Please try again.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -74,14 +139,14 @@ class _OTPScreenState extends State<OTPScreen> {
     return Scaffold(
       backgroundColor: const Color(0xffF8F8FB),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 30),
           child: Column(
             children: [
               const SizedBox(height: 30),
 
               const Text(
-                "OTP VERIFICATION",
+                'OTP VERIFICATION',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -92,7 +157,7 @@ class _OTPScreenState extends State<OTPScreen> {
               const SizedBox(height: 25),
 
               Image.asset(
-                "assets/images/almnest_logo.png",
+                'assets/images/almnest_logo.png',
                 width: 180,
                 height: 180,
               ),
@@ -100,7 +165,7 @@ class _OTPScreenState extends State<OTPScreen> {
               const SizedBox(height: 20),
 
               const Text(
-                "Verify your account",
+                'Verify your account',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -110,9 +175,10 @@ class _OTPScreenState extends State<OTPScreen> {
 
               const SizedBox(height: 10),
 
-              const Text(
-                "Enter OTP: 123456",
-                style: TextStyle(fontSize: 16, color: Colors.grey),
+              Text(
+                'Enter the OTP sent to\n${widget.email}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, color: Colors.grey),
               ),
 
               const SizedBox(height: 30),
@@ -128,24 +194,42 @@ class _OTPScreenState extends State<OTPScreen> {
                 width: double.infinity,
                 height: 55,
                 child: ElevatedButton(
-                  onPressed: verifyOtp,
+                  onPressed: _isLoading ? null : verifyOtp,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xff143E7A),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
                   ),
-                  child: const Text(
-                    "Verify",
-                    style: TextStyle(fontSize: 18, color: Colors.white),
-                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Verify',
+                          style: TextStyle(fontSize: 18, color: Colors.white),
+                        ),
                 ),
               ),
 
+              const SizedBox(height: 10),
+
               TextButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Temporary OTP: 123456")),
-                  );
-                },
-                child: const Text("Resend OTP"),
+                onPressed: _isLoading
+                    ? null
+                    : () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Resend OTP will be connected next.'),
+                          ),
+                        );
+                      },
+                child: const Text('Resend OTP'),
               ),
             ],
           ),

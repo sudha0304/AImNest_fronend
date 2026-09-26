@@ -2,9 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'app/routes/app_routes.dart';
 import 'app/theme_controller.dart';
+import 'services/api/api_test.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Temporary backend connectivity test.
+  // Remove this after confirming the API connection.
+  testApiConnection();
+
   runApp(const AlmNestApp());
 }
 
@@ -20,7 +26,9 @@ class AlmNestApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           title: 'AImNest',
 
+          // ==========================================================
           // LIGHT THEME
+          // ==========================================================
           theme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.light,
@@ -44,7 +52,9 @@ class AlmNestApp extends StatelessWidget {
             ),
           ),
 
+          // ==========================================================
           // DARK THEME
+          // ==========================================================
           darkTheme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.dark,
@@ -79,10 +89,14 @@ class AlmNestApp extends StatelessWidget {
             ),
           ),
 
-          // IMPORTANT
+          // ==========================================================
+          // THEME MODE
+          // ==========================================================
           themeMode: currentThemeMode,
 
+          // ==========================================================
           // ROUTES
+          // ==========================================================
           initialRoute: AppRoutes.splash,
           onGenerateRoute: AppRoutes.onGenerateRoute,
         );

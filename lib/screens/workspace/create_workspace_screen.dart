@@ -366,7 +366,7 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
                       BoxShadow(
                         color: const Color(
                           0xff2563EB,
-                        ).withOpacity(isDark ? .25 : .15),
+                        ).withValues(alpha: isDark ? .25 : .15),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -795,7 +795,7 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
 
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(isDark ? .25 : .05),
+                            color: Colors.black.withValues(alpha: isDark ? .25 : .05),
 
                             blurRadius: 12,
 
@@ -816,7 +816,7 @@ class _CreateWorkspaceScreenState extends State<CreateWorkspaceScreen> {
                             decoration: BoxDecoration(
                               color: const Color(
                                 0xff2563EB,
-                              ).withOpacity(isDark ? .18 : .12),
+                              ).withValues(alpha: isDark ? .18 : .12),
 
                               borderRadius: BorderRadius.circular(18),
                             ),

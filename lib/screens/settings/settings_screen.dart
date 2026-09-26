@@ -49,7 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: 'Change app appearance',
             trailing: Switch(
               value: isDarkMode,
-              activeColor: const Color(0xff6C3BFF),
+              activeThumbColor: const Color(0xff6C3BFF),
               onChanged: (value) {
                 setState(() {
                   isDarkMode = value;
@@ -156,7 +156,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           height: 45,
 
           decoration: BoxDecoration(
-            color: const Color(0xff6C3BFF).withOpacity(0.10),
+            color: const Color(0xff6C3BFF).withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(14),
           ),
 

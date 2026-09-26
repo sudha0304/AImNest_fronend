@@ -163,7 +163,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   : const Color(0xffEEE8FF),
 
                               border: Border.all(
-                                color: const Color(0xff6C3BFF).withOpacity(.25),
+                                color: const Color(0xff6C3BFF).withValues(alpha: .25),
                                 width: 2,
                               ),
                             ),
@@ -351,7 +351,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                       disabledBackgroundColor: const Color(
                         0xff6C3BFF,
-                      ).withOpacity(.6),
+                      ).withValues(alpha: .6),
 
                       elevation: 0,
 

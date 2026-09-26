@@ -306,7 +306,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           width: 45,
           height: 45,
           decoration: BoxDecoration(
-            color: const Color(0xff6C3BFF).withOpacity(.10),
+            color: const Color(0xff6C3BFF).withValues(alpha: .10),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Icon(icon, color: const Color(0xff6C3BFF)),
@@ -348,7 +348,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           width: 45,
           height: 45,
           decoration: BoxDecoration(
-            color: const Color(0xff6C3BFF).withOpacity(.10),
+            color: const Color(0xff6C3BFF).withValues(alpha: .10),
             borderRadius: BorderRadius.circular(14),
           ),
           child: const Icon(Icons.dark_mode_outlined, color: Color(0xff6C3BFF)),
@@ -363,7 +363,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         trailing: Switch(
           value: isDarkMode,
-          activeColor: const Color(0xff6C3BFF),
+          activeThumbColor: const Color(0xff6C3BFF),
           onChanged: (value) {
             ThemeController.setDarkMode(value);
           },
@@ -523,7 +523,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   decoration: BoxDecoration(
                                     color: const Color(
                                       0xff6C3BFF,
-                                    ).withOpacity(.12),
+                                    ).withValues(alpha: .12),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: const Icon(
@@ -608,7 +608,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 decoration: BoxDecoration(
                   color: const Color(
                     0xff6C3BFF,
-                  ).withOpacity(isDark ? .18 : .10),
+                  ).withValues(alpha: isDark ? .18 : .10),
                   shape: BoxShape.circle,
                 ),
                 child: ClipOval(

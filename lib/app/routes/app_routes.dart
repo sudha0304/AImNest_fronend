@@ -67,7 +67,24 @@ class AppRoutes {
       // ----------------------------------------
 
       case otp:
-        return MaterialPageRoute(builder: (context) => const OTPScreen());
+        final String? email = routeSettings.arguments as String?;
+
+        if (email == null || email.isEmpty) {
+          return MaterialPageRoute(
+            builder: (context) => Scaffold(
+              appBar: AppBar(title: const Text('OTP Verification')),
+              body: const Center(
+                child: Text(
+                  'Email is required for OTP verification.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return MaterialPageRoute(builder: (context) => OTPScreen(email: email));
 
       // ----------------------------------------
       // Home

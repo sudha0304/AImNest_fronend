@@ -46,7 +46,7 @@ class TaskTile extends StatelessWidget {
 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? .25 : .04),
+            color: Colors.black.withValues(alpha: isDark ? .25 : .04),
             blurRadius: 12,
             offset: const Offset(0, 5),
           ),

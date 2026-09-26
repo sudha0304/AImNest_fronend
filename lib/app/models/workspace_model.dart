@@ -80,7 +80,7 @@ class WorkspaceModel {
       "category": category,
       "priority": priority,
       "progress": progress,
-      "color": color.value,
+      "color": color.toARGB32(),
       "members": members,
       "tasks": tasks,
       "completed": completed,
@@ -100,16 +100,12 @@ class WorkspaceModel {
       category: map["category"] ?? "",
       priority: map["priority"] ?? "",
       progress: (map["progress"] ?? 0).toDouble(),
-      color: Color(map["color"] ?? Colors.blue.value),
+      color: Color(map["color"] ?? Colors.blue.toARGB32()),
       members: map["members"] ?? 0,
       tasks: map["tasks"] ?? 0,
       completed: map["completed"] ?? 0,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(
-        map["createdAt"] ?? 0,
-      ),
-      updatedAt: DateTime.fromMillisecondsSinceEpoch(
-        map["updatedAt"] ?? 0,
-      ),
+      createdAt: DateTime.fromMillisecondsSinceEpoch(map["createdAt"] ?? 0),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(map["updatedAt"] ?? 0),
       startDate: map["startDate"] == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(map["startDate"]),
@@ -123,8 +119,6 @@ class WorkspaceModel {
   String toJson() => jsonEncode(toMap());
 
   factory WorkspaceModel.fromJson(String source) {
-    return WorkspaceModel.fromMap(
-      jsonDecode(source),
-    );
+    return WorkspaceModel.fromMap(jsonDecode(source));
   }
 }

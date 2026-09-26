@@ -181,7 +181,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(.10),
+                  color: Colors.red.withValues(alpha: .10),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
@@ -391,7 +391,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
               : const [Color(0xffF0EBFF), Color(0xffEEF4FF)],
         ),
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: _accent.withOpacity(isDark ? .20 : .10)),
+        border: Border.all(color: _accent.withValues(alpha: isDark ? .20 : .10)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,7 +404,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
               borderRadius: BorderRadius.circular(19),
               boxShadow: [
                 BoxShadow(
-                  color: _accent.withOpacity(.25),
+                  color: _accent.withValues(alpha: .25),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -479,7 +479,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
         color: isDark ? const Color(0xff181B30) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(.06) : Colors.grey.shade200,
+          color: isDark ? Colors.white.withValues(alpha: .06) : Colors.grey.shade200,
         ),
       ),
       child: SingleChildScrollView(
@@ -512,7 +512,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
                     style: TextStyle(
                       color: selected
                           ? Colors.white
-                          : primaryText.withOpacity(.65),
+                          : primaryText.withValues(alpha: .65),
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.bold : FontWeight.w600,
                     ),
@@ -712,7 +712,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
                   value: widget.workspace.progress.clamp(0.0, 1.0),
                   minHeight: 10,
                   backgroundColor: isDark
-                      ? Colors.white.withOpacity(.08)
+                      ? Colors.white.withValues(alpha: .08)
                       : Colors.grey.shade200,
                   valueColor: const AlwaysStoppedAnimation(_accent),
                 ),
@@ -978,7 +978,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: _accent.withOpacity(.30)),
+                    side: BorderSide(color: _accent.withValues(alpha: .30)),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1029,7 +1029,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: _accent.withOpacity(isDark ? .12 : .06),
+                  color: _accent.withValues(alpha: isDark ? .12 : .06),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
@@ -1038,7 +1038,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: _accent.withOpacity(.12),
+                        color: _accent.withValues(alpha: .12),
                         borderRadius: BorderRadius.circular(13),
                       ),
                       child: const Icon(Icons.task_alt_rounded, color: _accent),
@@ -1105,7 +1105,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: _accent.withOpacity(.30)),
+                    side: BorderSide(color: _accent.withValues(alpha: .30)),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1191,7 +1191,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: _accent.withOpacity(.30)),
+                    side: BorderSide(color: _accent.withValues(alpha: .30)),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1354,11 +1354,11 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
         color: cardColor,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(.06) : Colors.grey.shade200,
+          color: isDark ? Colors.white.withValues(alpha: .06) : Colors.grey.shade200,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? .12 : .035),
+            color: Colors.black.withValues(alpha: isDark ? .12 : .035),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -1473,7 +1473,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: color.withOpacity(.10),
+              color: color.withValues(alpha: .10),
               borderRadius: BorderRadius.circular(11),
             ),
             child: Icon(icon, color: color, size: 18),
@@ -1515,7 +1515,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
     return Container(
       width: 1,
       height: 55,
-      color: isDark ? Colors.white.withOpacity(.08) : Colors.grey.shade200,
+      color: isDark ? Colors.white.withValues(alpha: .08) : Colors.grey.shade200,
     );
   }
 
@@ -1535,7 +1535,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(.035) : Colors.grey.shade50,
+        color: isDark ? Colors.white.withValues(alpha: .035) : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -1544,7 +1544,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: color.withOpacity(.10),
+              color: color.withValues(alpha: .10),
               borderRadius: BorderRadius.circular(11),
             ),
             child: Icon(icon, color: color, size: 19),
@@ -1593,7 +1593,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.white.withOpacity(.035)
+            ? Colors.white.withValues(alpha: .035)
             : const Color(0xffF7F8FC),
         borderRadius: BorderRadius.circular(13),
       ),
@@ -1666,7 +1666,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.white.withOpacity(.035)
+            ? Colors.white.withValues(alpha: .035)
             : const Color(0xffF7F8FC),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -1709,7 +1709,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
               value: level,
               minHeight: 7,
               backgroundColor: isDark
-                  ? Colors.white.withOpacity(.08)
+                  ? Colors.white.withValues(alpha: .08)
                   : Colors.grey.shade200,
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
@@ -1752,7 +1752,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.white.withOpacity(.035)
+            ? Colors.white.withValues(alpha: .035)
             : const Color(0xffF7F8FC),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -1762,7 +1762,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: color.withOpacity(.10),
+              color: color.withValues(alpha: .10),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Icon(Icons.calendar_month_rounded, color: color, size: 21),
@@ -1816,7 +1816,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(isDark ? .14 : .09),
+        color: color.withValues(alpha: isDark ? .14 : .09),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -1857,7 +1857,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: avatarColor.withOpacity(.15),
+              color: avatarColor.withValues(alpha: .15),
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -1898,7 +1898,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
-                color: _accent.withOpacity(.10),
+                color: _accent.withValues(alpha: .10),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Text(
@@ -1940,7 +1940,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(.10),
+              color: iconColor.withValues(alpha: .10),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: iconColor),
@@ -1997,7 +1997,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: color.withOpacity(.10),
+            color: color.withValues(alpha: .10),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: color, size: 20),
@@ -2054,7 +2054,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: color.withOpacity(.10),
+            color: color.withValues(alpha: .10),
             borderRadius: BorderRadius.circular(11),
           ),
           child: Icon(icon, color: color, size: 19),
@@ -2098,7 +2098,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
       padding: const EdgeInsets.symmetric(vertical: 25),
       child: Column(
         children: [
-          Icon(icon, size: 45, color: secondaryText.withOpacity(.5)),
+          Icon(icon, size: 45, color: secondaryText.withValues(alpha: .5)),
 
           const SizedBox(height: 10),
 
@@ -2148,8 +2148,8 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
                     height: 48,
                     decoration: BoxDecoration(
                       color: completed
-                          ? _green.withOpacity(.12)
-                          : _accent.withOpacity(.12),
+                          ? _green.withValues(alpha: .12)
+                          : _accent.withValues(alpha: .12),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -2370,7 +2370,7 @@ class _WorkspaceDetailsScreenState extends State<WorkspaceDetailsScreen> {
                 width: 45,
                 height: 45,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(.12),
+                  color: color.withValues(alpha: .12),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Icon(icon, color: color),

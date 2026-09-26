@@ -5,9 +5,9 @@ class AnimatedBackground extends StatefulWidget {
   final Widget child;
 
   const AnimatedBackground({
-    Key? key,
+    super.key,
     required this.child,
-  }) : super(key: key);
+  });
 
   @override
   State<AnimatedBackground> createState() => _AnimatedBackgroundState();
@@ -80,7 +80,7 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.white.withOpacity(.9),
+                              color: Colors.white.withValues(alpha: .9),
                               blurRadius: 12,
                             )
                           ],
@@ -95,7 +95,7 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
                             end: Alignment.bottomCenter,
                             colors: [
                               Colors.white,
-                              Colors.white.withOpacity(.6),
+                              Colors.white.withValues(alpha: .6),
                               Colors.transparent,
                             ],
                           ),
@@ -136,7 +136,7 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
                       color: Colors.white,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.white.withOpacity(.8),
+                          color: Colors.white.withValues(alpha: .8),
                           blurRadius: 4,
                           spreadRadius: 1,
                         ),
