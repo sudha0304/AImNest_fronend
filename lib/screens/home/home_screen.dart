@@ -19,34 +19,91 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
   // ============================================================
+  // LOGGED-IN USER DATA
+  // ============================================================
+
+  String _userName = 'User';
+  String _userEmail = '';
+
+  // ============================================================
   // PAGES
   // ============================================================
 
-  late final List<Widget> _pages;
+  late List<Widget> _pages;
+
+  bool _pagesInitialized = false;
 
   // ============================================================
-  // INIT
+  // GET USER DATA FROM ROUTE ARGUMENTS
   // ============================================================
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    if (_pagesInitialized) return;
+
+    final args = ModalRoute.of(context)?.settings.arguments;
+
+    if (args is Map<String, dynamic>) {
+      // ----------------------------------------------------------
+      // USER NAME
+      // ----------------------------------------------------------
+
+      final name = args['userName'];
+
+      if (name != null && name.toString().trim().isNotEmpty) {
+        _userName = name.toString().trim();
+      }
+
+      // ----------------------------------------------------------
+      // USER EMAIL
+      // ----------------------------------------------------------
+
+      final email = args['userEmail'];
+
+      if (email != null && email.toString().trim().isNotEmpty) {
+        _userEmail = email.toString().trim();
+      }
+    }
+
+    // ============================================================
+    // INITIALIZE PAGES
+    // ============================================================
 
     _pages = [
+      // ==========================================================
+      // HOME / DASHBOARD
+      // ==========================================================
       DashboardScreen(
+        userName: _userName,
         onOpenAI: () {
           _changeTab(2);
         },
       ),
 
+      // ==========================================================
+      // LEARNING
+      // ==========================================================
       const LearningScreen(),
 
-      const AIScreen(),
+      // ==========================================================
+      // AI
+      // ==========================================================
+      AIScreen(userName: _userName),
 
+      // ==========================================================
+      // WORKSPACE
+      // ==========================================================
       const WorkspaceScreen(),
 
-      const ProfileScreen(),
+      // ==========================================================
+      // PROFILE
+      // ==========================================================
+      ProfileScreen(userName: _userName, userEmail: _userEmail),
     ];
+
+    _pagesInitialized = true;
   }
 
   // ============================================================
@@ -76,7 +133,10 @@ class _HomeScreenState extends State<HomeScreen> {
       // ==========================================================
       // BODY
       // ==========================================================
-      body: IndexedStack(index: _currentIndex, children: _pages),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _pagesInitialized ? _pages : const [SizedBox.shrink()],
+      ),
 
       // ==========================================================
       // CUSTOM AIMNEST WAVE NAVIGATION

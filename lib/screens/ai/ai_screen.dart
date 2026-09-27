@@ -11,7 +11,13 @@ import 'widgets/typing_indicator.dart';
 import 'widgets/empty_chat.dart';
 
 class AIScreen extends StatefulWidget {
-  const AIScreen({super.key});
+  // ============================================================
+  // LOGGED-IN USER NAME
+  // ============================================================
+
+  final String userName;
+
+  const AIScreen({super.key, required this.userName});
 
   @override
   State<AIScreen> createState() => _AIScreenState();
@@ -45,12 +51,22 @@ class _AIScreenState extends State<AIScreen> {
   // ============================================================
   // CHAT SESSION ID
   // ============================================================
-  //
-  // This prevents an old AI response from appearing after
-  // the user starts a new chat.
-  // ============================================================
 
   int _chatSessionId = 0;
+
+  // ============================================================
+  // CURRENT USER NAME
+  // ============================================================
+
+  String get _displayName {
+    final String name = widget.userName.trim();
+
+    if (name.isEmpty) {
+      return 'User';
+    }
+
+    return name;
+  }
 
   // ============================================================
   // SEND MESSAGE
@@ -206,7 +222,6 @@ class _AIScreenState extends State<AIScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('New chat started'),
-
         duration: Duration(seconds: 1),
       ),
     );
@@ -219,11 +234,8 @@ class _AIScreenState extends State<AIScreen> {
   void _showRecentConversations() {
     showModalBottomSheet(
       context: context,
-
       isScrollControlled: true,
-
       backgroundColor: Colors.transparent,
-
       builder: (sheetContext) {
         final ThemeData theme = Theme.of(context);
 
@@ -243,16 +255,12 @@ class _AIScreenState extends State<AIScreen> {
 
         return Container(
           height: MediaQuery.of(context).size.height * 0.72,
-
           decoration: BoxDecoration(
             color: backgroundColor,
-
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
-
           child: SafeArea(
             top: false,
-
             child: Column(
               children: [
                 // ==================================================
@@ -263,12 +271,10 @@ class _AIScreenState extends State<AIScreen> {
                 Container(
                   width: 42,
                   height: 5,
-
                   decoration: BoxDecoration(
                     color: isDarkMode
                         ? Colors.grey.shade700
                         : Colors.grey.shade300,
-
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -280,22 +286,17 @@ class _AIScreenState extends State<AIScreen> {
                 // ==================================================
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-
                   child: Row(
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-
                           children: [
                             Text(
                               'Recent Conversations',
-
                               style: TextStyle(
                                 color: textColor,
-
                                 fontSize: 20,
-
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -304,10 +305,8 @@ class _AIScreenState extends State<AIScreen> {
 
                             Text(
                               'Continue where you left off',
-
                               style: TextStyle(
                                 color: secondaryColor,
-
                                 fontSize: 12,
                               ),
                             ),
@@ -319,7 +318,6 @@ class _AIScreenState extends State<AIScreen> {
                         onPressed: () {
                           Navigator.pop(sheetContext);
                         },
-
                         icon: Icon(Icons.close_rounded, color: secondaryColor),
                       ),
                     ],
@@ -339,11 +337,8 @@ class _AIScreenState extends State<AIScreen> {
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-
                           physics: const BouncingScrollPhysics(),
-
                           itemCount: _recentConversations.length,
-
                           itemBuilder: (context, index) {
                             final Map<String, dynamic> conversation =
                                 _recentConversations[index];
@@ -377,26 +372,19 @@ class _AIScreenState extends State<AIScreen> {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(30),
-
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-
           children: [
             Container(
               width: 70,
               height: 70,
-
               decoration: BoxDecoration(
                 color: const Color(0xff7C4DFF).withValues(alpha: 0.10),
-
                 shape: BoxShape.circle,
               ),
-
               child: const Icon(
                 Icons.history_rounded,
-
                 color: Color(0xff7C4DFF),
-
                 size: 34,
               ),
             ),
@@ -405,7 +393,6 @@ class _AIScreenState extends State<AIScreen> {
 
             Text(
               'No Recent Conversations',
-
               style: TextStyle(
                 color: textColor,
                 fontSize: 16,
@@ -417,9 +404,7 @@ class _AIScreenState extends State<AIScreen> {
 
             Text(
               'Your previous chats will appear here.',
-
               textAlign: TextAlign.center,
-
               style: TextStyle(color: secondaryColor, fontSize: 12),
             ),
           ],
@@ -449,32 +434,24 @@ class _AIScreenState extends State<AIScreen> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-
       child: Material(
         color: Colors.transparent,
-
         borderRadius: BorderRadius.circular(16),
-
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-
           onTap: () {
             _openConversation(conversation);
 
             Navigator.pop(context);
           },
-
           child: Container(
             padding: const EdgeInsets.all(14),
-
             decoration: BoxDecoration(
               color: isDarkMode
                   ? const Color(0xff191C2D)
                   : const Color(0xffF7F6FC),
-
               borderRadius: BorderRadius.circular(16),
             ),
-
             child: Row(
               children: [
                 // ==================================================
@@ -483,18 +460,13 @@ class _AIScreenState extends State<AIScreen> {
                 Container(
                   width: 44,
                   height: 44,
-
                   decoration: BoxDecoration(
                     color: const Color(0xff7C4DFF).withValues(alpha: 0.12),
-
                     borderRadius: BorderRadius.circular(13),
                   ),
-
                   child: const Icon(
                     Icons.chat_bubble_outline_rounded,
-
                     color: Color(0xff7C4DFF),
-
                     size: 21,
                   ),
                 ),
@@ -507,20 +479,14 @@ class _AIScreenState extends State<AIScreen> {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-
                     children: [
                       Text(
                         title,
-
                         maxLines: 1,
-
                         overflow: TextOverflow.ellipsis,
-
                         style: TextStyle(
                           color: textColor,
-
                           fontSize: 13,
-
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -529,7 +495,6 @@ class _AIScreenState extends State<AIScreen> {
 
                       Text(
                         '${messages.length} messages · $time',
-
                         style: TextStyle(color: secondaryColor, fontSize: 10),
                       ),
                     ],
@@ -538,9 +503,7 @@ class _AIScreenState extends State<AIScreen> {
 
                 Icon(
                   Icons.chevron_right_rounded,
-
                   color: secondaryColor,
-
                   size: 20,
                 ),
               ],
@@ -585,36 +548,42 @@ class _AIScreenState extends State<AIScreen> {
   }
 
   // ============================================================
-  // FAKE AI RESPONSE
+  // AI RESPONSE
   // ============================================================
 
   String _getReply(String message) {
     final String text = message.toLowerCase();
 
+    final String displayName = _displayName;
+
     if (text.contains('hi') || text.contains('hello') || text.contains('hey')) {
-      return 'Hello Sudhakar 👋\n\n'
+      return 'Hello $displayName 👋\n\n'
           'Welcome to AImNest.\n'
           'How can I help you today?';
     }
 
     if (text.contains('aws')) {
       return 'AWS is one of the most popular cloud platforms.\n\n'
-          'We can start from IAM, EC2, S3 and gradually move to DevOps services.';
+          'We can start from IAM, EC2, S3 and gradually move '
+          'to DevOps services.';
     }
 
     if (text.contains('flutter')) {
       return 'Flutter is Google\'s cross-platform framework.\n\n'
-          'We can build Android, iOS, Web and Desktop applications using a single codebase.';
+          'We can build Android, iOS, Web and Desktop '
+          'applications using a single codebase.';
     }
 
     if (text.contains('devops')) {
       return 'DevOps combines Development and Operations.\n\n'
-          'We can create a complete roadmap covering Linux, Docker, Kubernetes, AWS and CI/CD.';
+          'We can create a complete roadmap covering Linux, '
+          'Docker, Kubernetes, AWS and CI/CD.';
     }
 
     return 'I received your message:\n\n'
         '"$message"\n\n'
-        'Later we\'ll connect me to Gemini or OpenAI so I can answer intelligently.';
+        'Later we\'ll connect me to Gemini or OpenAI so I can '
+        'answer intelligently.';
   }
 
   // ============================================================
@@ -647,7 +616,6 @@ class _AIScreenState extends State<AIScreen> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-
       body: AnimatedBackground(
         child: SafeArea(
           child: Column(
@@ -660,17 +628,14 @@ class _AIScreenState extends State<AIScreen> {
                   horizontal: 20,
                   vertical: 15,
                 ),
-
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
                   children: [
                     // ============================================
                     // MENU
                     // ============================================
                     MenuButton(
                       onNewChat: _startNewChat,
-
                       onRecentHistory: _showRecentConversations,
                     ),
 
@@ -679,7 +644,6 @@ class _AIScreenState extends State<AIScreen> {
                     // ============================================
                     NotificationButton(
                       notificationCount: 3,
-
                       onTap: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
@@ -697,7 +661,7 @@ class _AIScreenState extends State<AIScreen> {
               // ==================================================
               Expanded(
                 child: _messages.isEmpty
-                    ? const EmptyChat()
+                    ? EmptyChat(userName: _displayName)
                     : Column(
                         children: [
                           // ==================================
@@ -711,7 +675,6 @@ class _AIScreenState extends State<AIScreen> {
                           if (_isTyping)
                             const Padding(
                               padding: EdgeInsets.only(left: 16, bottom: 12),
-
                               child: TypingIndicator(),
                             ),
                         ],
@@ -723,7 +686,6 @@ class _AIScreenState extends State<AIScreen> {
               // ==================================================
               Padding(
                 padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
-
                 child: ChatInput(onSend: _sendMessage),
               ),
             ],

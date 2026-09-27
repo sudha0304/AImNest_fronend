@@ -14,7 +14,17 @@ class DashboardScreen extends StatefulWidget {
 
   final VoidCallback onOpenAI;
 
-  const DashboardScreen({super.key, required this.onOpenAI});
+  // ============================================================
+  // USER NAME
+  // ============================================================
+
+  final String userName;
+
+  const DashboardScreen({
+    super.key,
+    required this.onOpenAI,
+    required this.userName,
+  });
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -112,13 +122,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
-
           child: SlideTransition(
             position: _slideAnimation,
-
             child: CustomScrollView(
               physics: const BouncingScrollPhysics(),
-
               slivers: [
                 // =================================================
                 // DASHBOARD APP BAR
@@ -130,7 +137,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 // =================================================
                 // WELCOME
                 // =================================================
-                const SliverToBoxAdapter(child: WelcomeSection()),
+                SliverToBoxAdapter(
+                  child: WelcomeSection(userName: widget.userName),
+                ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
@@ -143,19 +152,6 @@ class _DashboardScreenState extends State<DashboardScreen>
 
                 // =================================================
                 // AI ASSISTANT
-                // =================================================
-                //
-                // The callback is passed to the AI card.
-                //
-                // When the Ask AImNest AI action calls
-                // this callback:
-                //
-                // Dashboard
-                //      ↓
-                // HomeScreen._changeTab(2)
-                //      ↓
-                // AI Screen
-                //
                 // =================================================
                 SliverToBoxAdapter(
                   child: GestureDetector(
@@ -171,7 +167,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                 // =================================================
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-
                   sliver: SliverToBoxAdapter(
                     child: Text(
                       'Continue Learning',
@@ -197,7 +192,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                 // =================================================
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-
                   sliver: SliverToBoxAdapter(
                     child: Text(
                       'Recent Activity',

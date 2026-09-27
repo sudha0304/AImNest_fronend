@@ -2,10 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme_controller.dart';
 import '../../app/routes/app_routes.dart';
+import '../../services/auth/token_storage.dart';
 import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final String userName;
+  final String userEmail;
+
+  const ProfileScreen({
+    super.key,
+    required this.userName,
+    required this.userEmail,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -16,10 +24,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // PROFILE DATA
   // ==========================================================
 
-  String _name = 'Sudhakar';
-  String _email = 'sudhakar@email.com';
+  late String _name;
+  late String _email;
+
   String _phone = '';
   String _bio = '';
+
+  @override
+  void initState() {
+    super.initState();
+
+    _name = widget.userName.trim().isNotEmpty ? widget.userName.trim() : 'User';
+
+    _email = widget.userEmail.trim().isNotEmpty ? widget.userEmail.trim() : '';
+  }
 
   // ==========================================================
   // EDIT PROFILE
@@ -44,10 +62,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (result is Map<String, dynamic>) {
       setState(() {
-        _name = result['name'] ?? _name;
-        _email = result['email'] ?? _email;
-        _phone = result['phone'] ?? _phone;
-        _bio = result['bio'] ?? _bio;
+        final String? updatedName = result['name']?.toString();
+        final String? updatedEmail = result['email']?.toString();
+        final String? updatedPhone = result['phone']?.toString();
+        final String? updatedBio = result['bio']?.toString();
+
+        if (updatedName != null && updatedName.trim().isNotEmpty) {
+          _name = updatedName.trim();
+        }
+
+        if (updatedEmail != null && updatedEmail.trim().isNotEmpty) {
+          _email = updatedEmail.trim();
+        }
+
+        if (updatedPhone != null) {
+          _phone = updatedPhone;
+        }
+
+        if (updatedBio != null) {
+          _bio = updatedBio;
+        }
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -89,9 +123,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             backgroundColor: backgroundColor,
             elevation: 0,
             centerTitle: true,
-
             iconTheme: const IconThemeData(color: Color(0xff6C3BFF)),
-
             title: Text(
               'Profile',
               style: TextStyle(
@@ -107,9 +139,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           body: SafeArea(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-
               child: Column(
                 children: [
                   // ==================================================
@@ -133,7 +163,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: Color(0xff6C3BFF),
                         ),
                       ),
-
                       Positioned(
                         right: -2,
                         bottom: -2,
@@ -189,7 +218,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // ==================================================
                   if (_bio.isNotEmpty) ...[
                     const SizedBox(height: 10),
-
                     Text(
                       _bio,
                       textAlign: TextAlign.center,
@@ -390,42 +418,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     showModalBottomSheet(
       context: context,
-
-      // IMPORTANT:
-      // Allows the sheet to use the available screen height.
       isScrollControlled: true,
-
       backgroundColor: Colors.transparent,
-
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-
       builder: (sheetContext) {
         return SafeArea(
           child: Container(
-            // IMPORTANT:
-            // Prevents the bottom sheet from becoming
-            // taller than the device screen.
             constraints: BoxConstraints(
               maxHeight: MediaQuery.of(sheetContext).size.height * 0.85,
             ),
-
             decoration: BoxDecoration(
               color: isDark ? const Color(0xff121326) : Colors.white,
-
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
             ),
-
             child: Column(
               children: [
                 const SizedBox(height: 12),
-
-                // ==================================================
-                // DRAG HANDLE
-                // ==================================================
                 Container(
                   width: 45,
                   height: 5,
@@ -434,12 +446,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
-                // ==================================================
-                // TITLE
-                // ==================================================
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Align(
@@ -454,24 +461,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
-                // ==================================================
-                // SCROLLABLE LANGUAGE LIST
-                // ==================================================
                 Expanded(
                   child: ListView.separated(
                     physics: const BouncingScrollPhysics(),
-
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-
                     itemCount: languages.length,
-
                     separatorBuilder: (_, __) {
                       return const SizedBox(height: 8);
                     },
-
                     itemBuilder: (context, index) {
                       final String language = languages[index];
 
@@ -479,25 +477,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         color: isDark
                             ? const Color(0xff1B1C32)
                             : const Color(0xffF7F7FA),
-
                         borderRadius: BorderRadius.circular(16),
-
                         child: InkWell(
                           borderRadius: BorderRadius.circular(16),
-
                           onTap: () {
-                            // Close sheet first.
                             Navigator.pop(sheetContext);
 
                             if (!mounted) {
                               return;
                             }
 
-                            // For now we only show the
-                            // selected language.
-                            //
-                            // Actual localization will be
-                            // implemented later.
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('$language selected'),
@@ -505,18 +494,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             );
                           },
-
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 12,
                             ),
-
                             child: Row(
                               children: [
-                                // ==================================
-                                // LANGUAGE ICON
-                                // ==================================
                                 Container(
                                   width: 42,
                                   height: 42,
@@ -531,12 +515,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     color: Color(0xff6C3BFF),
                                   ),
                                 ),
-
                                 const SizedBox(width: 14),
-
-                                // ==================================
-                                // LANGUAGE NAME
-                                // ==================================
                                 Expanded(
                                   child: Text(
                                     language,
@@ -549,10 +528,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                   ),
                                 ),
-
-                                // ==================================
-                                // ARROW
-                                // ==================================
                                 Icon(
                                   Icons.arrow_forward_ios_rounded,
                                   size: 15,
@@ -591,17 +566,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return AlertDialog(
           backgroundColor: theme.cardColor,
           surfaceTintColor: Colors.transparent,
-
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ==================================================
-              // LOGO
-              // ==================================================
               Container(
                 width: 90,
                 height: 90,
@@ -625,12 +595,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 18),
-
-              // ==================================================
-              // APP NAME
-              // ==================================================
               Text(
                 'AImNest',
                 style: TextStyle(
@@ -639,9 +604,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: isDark ? Colors.white : const Color(0xff1D2475),
                 ),
               ),
-
               const SizedBox(height: 8),
-
               const Text(
                 'Your nest for what’s next',
                 textAlign: TextAlign.center,
@@ -650,27 +613,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-
               const SizedBox(height: 18),
-
               Text(
-                'AImNest is a learning platform designed to help you build skills, track your goals, manage workspaces and learn with AI assistance.',
+                'AImNest is a learning platform designed to help '
+                'you build skills, track your goals, manage '
+                'workspaces and learn with AI assistance.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
                   height: 1.5,
                 ),
               ),
-
               const SizedBox(height: 18),
-
               Text(
                 'Version 1.0.0',
                 style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
               ),
             ],
           ),
-
           actions: [
             SizedBox(
               width: double.infinity,
@@ -711,7 +671,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           content: const Text('Are you sure you want to logout?'),
 
           actions: [
+            // ==================================================
             // CANCEL
+            // ==================================================
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
@@ -719,23 +681,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: const Text('Cancel'),
             ),
 
+            // ==================================================
             // LOGOUT
+            // ==================================================
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
               ),
-
-              onPressed: () {
+              onPressed: () async {
                 Navigator.pop(dialogContext);
 
+                final TokenStorage tokenStorage = TokenStorage();
+
+                await tokenStorage.clearTokens();
+
+                if (!mounted) {
+                  return;
+                }
+
                 Navigator.pushNamedAndRemoveUntil(
-                  context,
+                  this.context,
                   AppRoutes.login,
                   (route) => false,
                 );
               },
-
               child: const Text('Logout'),
             ),
           ],

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 class GreetingSection extends StatefulWidget {
-  const GreetingSection({super.key});
+  final String userName;
+
+  const GreetingSection({super.key, required this.userName});
 
   @override
   State<GreetingSection> createState() => _GreetingSectionState();
@@ -52,6 +54,20 @@ class _GreetingSectionState extends State<GreetingSection>
   }
 
   // ============================================================
+  // GET DISPLAY NAME
+  // ============================================================
+
+  String get _displayName {
+    final String name = widget.userName.trim();
+
+    if (name.isEmpty) {
+      return 'User';
+    }
+
+    return name;
+  }
+
+  // ============================================================
   // BUILD
   // ============================================================
 
@@ -63,25 +79,19 @@ class _GreetingSectionState extends State<GreetingSection>
 
     return FadeTransition(
       opacity: _fadeAnimation,
-
       child: SlideTransition(
         position: _slideAnimation,
-
         child: Column(
           children: [
             // ==================================================
             // GREETING
             // ==================================================
             Text(
-              'Hi Sudhakar 👋',
-
+              'Hi $_displayName 👋',
               textAlign: TextAlign.center,
-
               style: TextStyle(
                 fontSize: 34,
-
                 fontWeight: FontWeight.bold,
-
                 color: isDarkMode
                     ? const Color(0xffB9A7FF)
                     : const Color(0xff163D7A),
@@ -95,16 +105,12 @@ class _GreetingSectionState extends State<GreetingSection>
             // ==================================================
             Text(
               'How can I help you today?',
-
               textAlign: TextAlign.center,
-
               style: TextStyle(
                 fontSize: 18,
-
                 color: isDarkMode
                     ? Colors.grey.shade300
                     : const Color(0xff6B7280),
-
                 fontWeight: FontWeight.w500,
               ),
             ),

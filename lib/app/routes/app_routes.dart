@@ -1,28 +1,43 @@
 import 'package:flutter/material.dart';
 
-// Splash
+// ============================================================
+// SPLASH
+// ============================================================
+
 import '../../screens/splash/splash_screen.dart';
 
-// Authentication
-import '../../screens/auth/login_screen.dart';
-import '../../screens/auth/signup_screen.dart';
-import '../../screens/auth/otp_screen.dart';
+// ============================================================
+// AUTHENTICATION
+// ============================================================
 
-// Home
+import '../../screens/auth/login_screen.dart';
+import '../../screens/auth/otp_screen.dart';
+import '../../screens/auth/signup_screen.dart';
+
+// ============================================================
+// HOME
+// ============================================================
+
 import '../../screens/home/home_screen.dart';
 
-// Workspace
+// ============================================================
+// WORKSPACE
+// ============================================================
+
 import '../../screens/workspace/create_workspace_screen.dart';
 
-// Settings
+// ============================================================
+// SETTINGS
+// ============================================================
+
 import '../../screens/settings/settings_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
 
-  // ------------------------------------------------
-  // Route Names
-  // ------------------------------------------------
+  // ============================================================
+  // ROUTE NAMES
+  // ============================================================
 
   static const String splash = '/';
   static const String login = '/login';
@@ -35,86 +50,98 @@ class AppRoutes {
 
   static const String settings = '/settings';
 
-  // ------------------------------------------------
-  // Route Generator
-  // ------------------------------------------------
+  // ============================================================
+  // ROUTE GENERATOR
+  // ============================================================
 
   static Route<dynamic> onGenerateRoute(RouteSettings routeSettings) {
     switch (routeSettings.name) {
-      // ----------------------------------------
-      // Splash
-      // ----------------------------------------
+      // ========================================================
+      // SPLASH
+      // ========================================================
 
       case splash:
-        return MaterialPageRoute(builder: (context) => const SplashScreen());
+        return MaterialPageRoute(
+          settings: routeSettings,
+          builder: (context) {
+            return const SplashScreen();
+          },
+        );
 
-      // ----------------------------------------
-      // Login
-      // ----------------------------------------
+      // ========================================================
+      // LOGIN
+      // ========================================================
 
       case login:
-        return MaterialPageRoute(builder: (context) => const LoginScreen());
+        return MaterialPageRoute(
+          settings: routeSettings,
+          builder: (context) {
+            return const LoginScreen();
+          },
+        );
 
-      // ----------------------------------------
-      // Signup
-      // ----------------------------------------
+      // ========================================================
+      // SIGNUP
+      // ========================================================
 
       case signup:
-        return MaterialPageRoute(builder: (context) => const SignUpScreen());
+        return MaterialPageRoute(
+          settings: routeSettings,
+          builder: (context) {
+            return const SignUpScreen();
+          },
+        );
 
-      // ----------------------------------------
+      // ========================================================
       // OTP
-      // ----------------------------------------
+      // ========================================================
 
       case otp:
-        final String? email = routeSettings.arguments as String?;
+        return _otpRoute(routeSettings);
 
-        if (email == null || email.isEmpty) {
-          return MaterialPageRoute(
-            builder: (context) => Scaffold(
-              appBar: AppBar(title: const Text('OTP Verification')),
-              body: const Center(
-                child: Text(
-                  'Email is required for OTP verification.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16),
-                ),
-              ),
-            ),
-          );
-        }
-
-        return MaterialPageRoute(builder: (context) => OTPScreen(email: email));
-
-      // ----------------------------------------
-      // Home
-      // ----------------------------------------
+      // ========================================================
+      // HOME
+      // ========================================================
 
       case home:
-        return MaterialPageRoute(builder: (context) => const HomeScreen());
+        return MaterialPageRoute(
+          settings: routeSettings,
+          builder: (context) {
+            return const HomeScreen();
+          },
+        );
 
-      // ----------------------------------------
-      // Create Workspace
-      // ----------------------------------------
+      // ========================================================
+      // CREATE WORKSPACE
+      // ========================================================
 
       case createWorkspace:
         return MaterialPageRoute(
-          builder: (context) => const CreateWorkspaceScreen(),
+          settings: routeSettings,
+          builder: (context) {
+            return const CreateWorkspaceScreen();
+          },
         );
 
-      // ----------------------------------------
-      // Settings
-      // ----------------------------------------
+      // ========================================================
+      // SETTINGS
+      // ========================================================
 
       case settings:
-        return MaterialPageRoute(builder: (context) => const SettingsScreen());
+        return MaterialPageRoute(
+          settings: routeSettings,
+          builder: (context) {
+            return const SettingsScreen();
+          },
+        );
 
-      // ----------------------------------------
-      // Unknown Route
-      // ----------------------------------------
+      // ========================================================
+      // UNKNOWN ROUTE
+      // ========================================================
 
       default:
         return MaterialPageRoute(
+          settings: routeSettings,
           builder: (context) {
             return Scaffold(
               appBar: AppBar(title: const Text('Page Not Found')),
@@ -129,5 +156,79 @@ class AppRoutes {
           },
         );
     }
+  }
+
+  // ============================================================
+  // OTP ROUTE
+  // ============================================================
+
+  static Route<dynamic> _otpRoute(RouteSettings routeSettings) {
+    final dynamic arguments = routeSettings.arguments;
+
+    String email = '';
+    String userName = 'User';
+
+    // ----------------------------------------------------------
+    // MAP ARGUMENTS
+    // ----------------------------------------------------------
+
+    if (arguments is Map) {
+      final dynamic emailValue = arguments['email'];
+      final dynamic nameValue = arguments['userName'];
+
+      if (emailValue != null) {
+        email = emailValue.toString().trim();
+      }
+
+      if (nameValue != null) {
+        final String name = nameValue.toString().trim();
+
+        if (name.isNotEmpty) {
+          userName = name;
+        }
+      }
+    }
+    // ----------------------------------------------------------
+    // STRING ARGUMENT
+    // ----------------------------------------------------------
+    else if (arguments is String) {
+      email = arguments.trim();
+    }
+
+    // ----------------------------------------------------------
+    // EMAIL VALIDATION
+    // ----------------------------------------------------------
+
+    if (email.isEmpty) {
+      return MaterialPageRoute(
+        settings: routeSettings,
+        builder: (context) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('OTP Verification')),
+            body: const Center(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  'Email is required for OTP verification.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    // ----------------------------------------------------------
+    // OTP SCREEN
+    // ----------------------------------------------------------
+
+    return MaterialPageRoute(
+      settings: routeSettings,
+      builder: (context) {
+        return OTPScreen(email: email, userName: userName);
+      },
+    );
   }
 }

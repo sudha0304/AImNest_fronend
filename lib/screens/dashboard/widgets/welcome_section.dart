@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 class WelcomeSection extends StatelessWidget {
-  const WelcomeSection({super.key});
+  final String userName;
+
+  const WelcomeSection({super.key, required this.userName});
 
   // ============================================================
   // GREETING
@@ -32,6 +34,11 @@ class WelcomeSection extends StatelessWidget {
 
     final String today = DateFormat('EEEE, dd MMMM').format(DateTime.now());
 
+    // If username is empty, use User instead
+    final String displayName = userName.trim().isEmpty
+        ? 'User'
+        : userName.trim();
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
 
@@ -44,10 +51,8 @@ class WelcomeSection extends StatelessWidget {
           // ======================================================
           Text(
             _greeting(),
-
             style: theme.textTheme.titleMedium?.copyWith(
               color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
-
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -62,20 +67,16 @@ class WelcomeSection extends StatelessWidget {
               children: [
                 TextSpan(
                   text: 'Hi ',
-
                   style: theme.textTheme.headlineSmall?.copyWith(
                     color: isDarkMode ? Colors.white : Colors.black87,
-
                     fontWeight: FontWeight.w700,
                   ),
                 ),
 
                 TextSpan(
-                  text: 'Sudhakar 👋',
-
+                  text: '$displayName 👋',
                   style: theme.textTheme.headlineSmall?.copyWith(
                     color: isDarkMode ? const Color(0xff4DA3FF) : Colors.blue,
-
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -91,10 +92,8 @@ class WelcomeSection extends StatelessWidget {
           Text(
             'Ready to grow today? Continue your learning journey '
             'with AImNest.',
-
             style: theme.textTheme.bodyLarge?.copyWith(
               color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700,
-
               height: 1.5,
             ),
           ),
@@ -117,9 +116,7 @@ class WelcomeSection extends StatelessWidget {
                   color: Colors.black.withValues(
                     alpha: isDarkMode ? 0.25 : 0.04,
                   ),
-
                   blurRadius: 15,
-
                   offset: const Offset(0, 5),
                 ),
               ],
@@ -132,7 +129,6 @@ class WelcomeSection extends StatelessWidget {
                 // ==================================================
                 Icon(
                   Icons.calendar_month_rounded,
-
                   color: isDarkMode ? const Color(0xff6C9CFF) : Colors.blue,
                 ),
 
@@ -144,10 +140,8 @@ class WelcomeSection extends StatelessWidget {
                 Expanded(
                   child: Text(
                     today,
-
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.textTheme.bodyMedium?.color,
-
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -166,18 +160,15 @@ class WelcomeSection extends StatelessWidget {
                     color: Colors.green.withValues(
                       alpha: isDarkMode ? 0.20 : 0.12,
                     ),
-
                     borderRadius: BorderRadius.circular(20),
                   ),
 
                   child: Text(
                     '🔥 Day 1',
-
                     style: TextStyle(
                       color: isDarkMode
                           ? const Color(0xff66D98A)
                           : Colors.green,
-
                       fontWeight: FontWeight.bold,
                     ),
                   ),

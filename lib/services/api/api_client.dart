@@ -138,6 +138,104 @@ class ApiClient {
   }
 
   // ============================================================
+  // RESEND OTP
+  // ============================================================
+
+  Future<Map<String, dynamic>> resendOtp({required String email}) async {
+    final uri = Uri.parse('$baseUrl/api/auth/resend-otp');
+
+    debugPrint('RESEND OTP URL: $uri');
+    debugPrint('RESEND OTP EMAIL: $email');
+
+    try {
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({'email': email, 'otp': ''}),
+      );
+
+      debugPrint('RESEND OTP STATUS: ${response.statusCode}');
+      debugPrint('RESEND OTP BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('RESEND OTP API ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // FORGOT PASSWORD
+  // ============================================================
+
+  Future<Map<String, dynamic>> forgotPassword({required String email}) async {
+    final uri = Uri.parse('$baseUrl/api/auth/forgot-password');
+
+    debugPrint('FORGOT PASSWORD URL: $uri');
+    debugPrint('FORGOT PASSWORD EMAIL: $email');
+
+    try {
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({'email': email}),
+      );
+
+      debugPrint('FORGOT PASSWORD STATUS: ${response.statusCode}');
+      debugPrint('FORGOT PASSWORD BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('FORGOT PASSWORD API ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // RESET PASSWORD
+  // ============================================================
+
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/auth/reset-password');
+
+    debugPrint('RESET PASSWORD URL: $uri');
+    debugPrint('RESET PASSWORD EMAIL: $email');
+
+    try {
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'email': email,
+          'otp': otp,
+          'new_password': newPassword,
+        }),
+      );
+
+      debugPrint('RESET PASSWORD STATUS: ${response.statusCode}');
+      debugPrint('RESET PASSWORD BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('RESET PASSWORD API ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
   // CURRENT USER
   // ============================================================
 
