@@ -23,10 +23,10 @@ class RecentActivity extends StatelessWidget {
       ),
 
       ActivityModel(
-        icon: Icons.workspace_premium_rounded,
+        icon: Icons.confirmation_number_outlined,
         iconColor: Colors.deepPurple,
-        title: 'Workspace Created',
-        subtitle: 'DevOps Roadmap 2026',
+        title: 'Ticket Assigned',
+        subtitle: 'AI assigned your next learning ticket',
         time: 'Yesterday',
       ),
 

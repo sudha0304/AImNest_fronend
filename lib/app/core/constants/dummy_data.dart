@@ -92,7 +92,7 @@ const List<QuickActionModel> quickActions = [
     color: Colors.blue,
   ),
   QuickActionModel(
-    title: "Workspace",
+    title: "Tickets",
     subtitle: "Manage Projects",
     icon: Icons.workspaces_rounded,
     color: Colors.green,
@@ -133,7 +133,7 @@ final List<ActivityModel> activities = [
   ActivityModel(
     icon: Icons.workspace_premium_rounded,
     color: Colors.deepPurple,
-    title: "Workspace Created",
+    title: "Ticket Assigned",
     subtitle: "DevOps Roadmap 2026",
     time: "Yesterday",
   ),

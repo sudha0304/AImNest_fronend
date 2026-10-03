@@ -171,16 +171,16 @@ class NotificationButton extends StatelessWidget {
                 ),
 
                 // ==================================================
-                // WORKSPACE NOTIFICATION
+                // TICKET NOTIFICATION
                 // ==================================================
                 _NotificationItem(
-                  icon: Icons.workspaces_rounded,
+                  icon: Icons.confirmation_number_outlined,
 
                   iconColor: const Color(0xff10B981),
 
-                  title: 'Workspace Update',
+                  title: 'Ticket Update',
 
-                  message: 'You have pending workspace tasks.',
+                  message: 'Your next learning ticket is ready.',
 
                   time: 'Yesterday',
                 ),

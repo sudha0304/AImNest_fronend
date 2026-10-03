@@ -617,7 +617,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text(
                 'AImNest is a learning platform designed to help '
                 'you build skills, track your goals, manage '
-                'workspaces and learn with AI assistance.',
+                'tickets and learn with AI assistance.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,

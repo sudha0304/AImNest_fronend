@@ -266,6 +266,233 @@ class ApiClient {
   }
 
   // ============================================================
+  // GOAL AI ANALYSIS
+  // ============================================================
+
+  Future<Map<String, dynamic>> analyzeGoal({
+    required String goalId,
+    required String accessToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/goals/$goalId/analyze');
+
+    debugPrint('GOAL ANALYSIS URL: $uri');
+
+    try {
+      final response = await http.post(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+      );
+
+      debugPrint('GOAL ANALYSIS STATUS: ${response.statusCode}');
+      debugPrint('GOAL ANALYSIS BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('GOAL ANALYSIS API ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // AI - CREATE CONVERSATION
+  // ============================================================
+
+  Future<Map<String, dynamic>> createConversation({
+    required String title,
+    required String accessToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/ai/conversations');
+
+    debugPrint('CREATE CONVERSATION URL: $uri');
+    debugPrint('CREATE CONVERSATION TITLE: $title');
+
+    try {
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+        body: jsonEncode({'title': title}),
+      );
+
+      debugPrint('CREATE CONVERSATION STATUS: ${response.statusCode}');
+      debugPrint('CREATE CONVERSATION BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('CREATE CONVERSATION ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // AI - GET CONVERSATIONS
+  // ============================================================
+
+  Future<Map<String, dynamic>> getConversations({
+    required String accessToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/ai/conversations');
+
+    debugPrint('GET CONVERSATIONS URL: $uri');
+
+    try {
+      final response = await http.get(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+      );
+
+      debugPrint('GET CONVERSATIONS STATUS: ${response.statusCode}');
+      debugPrint('GET CONVERSATIONS BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('GET CONVERSATIONS ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // AI - GET SINGLE CONVERSATION
+  // ============================================================
+
+  Future<Map<String, dynamic>> getConversation({
+    required String conversationId,
+    required String accessToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/ai/conversations/$conversationId');
+
+    debugPrint('GET CONVERSATION URL: $uri');
+
+    try {
+      final response = await http.get(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+      );
+
+      debugPrint('GET CONVERSATION STATUS: ${response.statusCode}');
+      debugPrint('GET CONVERSATION BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('GET CONVERSATION ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // AI - GET CONVERSATION MESSAGES
+  // ============================================================
+
+  Future<Map<String, dynamic>> getConversationMessages({
+    required String conversationId,
+    required String accessToken,
+  }) async {
+    final uri = Uri.parse(
+      '$baseUrl/api/ai/conversations/$conversationId/messages',
+    );
+
+    debugPrint('GET MESSAGES URL: $uri');
+
+    try {
+      final response = await http.get(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+      );
+
+      debugPrint('GET MESSAGES STATUS: ${response.statusCode}');
+      debugPrint('GET MESSAGES BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('GET MESSAGES ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // AI - SEND MESSAGE
+  // ============================================================
+
+  Future<Map<String, dynamic>> sendAIMessage({
+    required String conversationId,
+    required String message,
+    required String accessToken,
+  }) async {
+    final uri = Uri.parse(
+      '$baseUrl/api/ai/conversations/$conversationId/messages',
+    );
+
+    debugPrint('SEND AI MESSAGE URL: $uri');
+    debugPrint('SEND AI MESSAGE: $message');
+
+    try {
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+        body: jsonEncode({'message': message}),
+      );
+
+      debugPrint('SEND AI MESSAGE STATUS: ${response.statusCode}');
+      debugPrint('SEND AI MESSAGE BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('SEND AI MESSAGE ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // AI - DELETE CONVERSATION
+  // ============================================================
+
+  Future<Map<String, dynamic>> deleteConversation({
+    required String conversationId,
+    required String accessToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/ai/conversations/$conversationId');
+
+    debugPrint('DELETE CONVERSATION URL: $uri');
+
+    try {
+      final response = await http.delete(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+      );
+
+      debugPrint('DELETE CONVERSATION STATUS: ${response.statusCode}');
+      debugPrint('DELETE CONVERSATION BODY: ${response.body}');
+
+      return _parseResponse(response);
+    } catch (e) {
+      debugPrint('DELETE CONVERSATION ERROR: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
   // REFRESH TOKEN
   // ============================================================
 
@@ -341,6 +568,10 @@ class ApiClient {
       final dynamic decoded = jsonDecode(response.body);
 
       if (decoded is Map<String, dynamic>) {
+        return {'statusCode': response.statusCode, 'data': decoded};
+      }
+
+      if (decoded is List) {
         return {'statusCode': response.statusCode, 'data': decoded};
       }
 

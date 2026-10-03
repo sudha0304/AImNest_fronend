@@ -96,12 +96,12 @@ class AImNestBottomNav extends StatelessWidget {
                         const SizedBox(width: 76),
 
                         // =================================================
-                        // WORKSPACE
+                        // TICKETS
                         // =================================================
                         Expanded(
                           child: _NavItem(
                             icon: Icons.grid_view_rounded,
-                            label: 'Workspace',
+                            label: 'Tickets',
                             selected: currentIndex == 3,
                             onTap: () => onTap(3),
                           ),

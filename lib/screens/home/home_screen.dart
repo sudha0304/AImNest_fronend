@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../Goals/goals_screen.dart';
 import '../ai/ai_screen.dart';
-import '../workspace/workspace_screen.dart';
+import '../tickets/tickets_screen.dart';
 import '../profile/profile_screen.dart';
 
 import 'widgets/aimnest_bottom_nav.dart';
@@ -16,14 +16,24 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  // ============================================================
+  // CURRENT TAB
+  // ============================================================
+
   int _currentIndex = 0;
 
   // ============================================================
-  // LOGGED-IN USER DATA
+  // USER DATA
   // ============================================================
 
   String _userName = 'User';
   String _userEmail = '';
+
+  // ============================================================
+  // ACCESS TOKEN
+  // ============================================================
+
+  String _accessToken = '';
 
   // ============================================================
   // PAGES
@@ -34,47 +44,59 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _pagesInitialized = false;
 
   // ============================================================
-  // GET USER DATA FROM ROUTE ARGUMENTS
+  // READ LOGIN ARGUMENTS
   // ============================================================
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    if (_pagesInitialized) return;
+    if (_pagesInitialized) {
+      return;
+    }
 
     final args = ModalRoute.of(context)?.settings.arguments;
 
     if (args is Map<String, dynamic>) {
-      // ----------------------------------------------------------
+      // --------------------------------------------------------
       // USER NAME
-      // ----------------------------------------------------------
+      // --------------------------------------------------------
 
-      final name = args['userName'];
+      final dynamic name = args['userName'];
 
       if (name != null && name.toString().trim().isNotEmpty) {
         _userName = name.toString().trim();
       }
 
-      // ----------------------------------------------------------
+      // --------------------------------------------------------
       // USER EMAIL
-      // ----------------------------------------------------------
+      // --------------------------------------------------------
 
-      final email = args['userEmail'];
+      final dynamic email = args['userEmail'];
 
       if (email != null && email.toString().trim().isNotEmpty) {
         _userEmail = email.toString().trim();
       }
+
+      // --------------------------------------------------------
+      // ACCESS TOKEN
+      // --------------------------------------------------------
+
+      final dynamic token = args['accessToken'];
+
+      if (token != null && token.toString().trim().isNotEmpty) {
+        _accessToken = token.toString().trim();
+      }
     }
 
-    // ============================================================
-    // INITIALIZE PAGES
-    // ============================================================
+    // ==========================================================
+    // INITIALIZE ALL HOME PAGES
+    // ==========================================================
 
     _pages = [
-      // ==========================================================
-      // HOME / DASHBOARD
-      // ==========================================================
+      // --------------------------------------------------------
+      // 0. DASHBOARD
+      // --------------------------------------------------------
       DashboardScreen(
         userName: _userName,
         onOpenAI: () {
@@ -82,24 +104,36 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
 
-      // ==========================================================
-      // LEARNING
-      // ==========================================================
-      const LearningScreen(),
+      // --------------------------------------------------------
+      // 1. GOALS
+      // --------------------------------------------------------
+      //
+      // IMPORTANT:
+      //
+      // LearningScreen is already inside your
+      // goals_screen.dart file.
+      //
+      // We are NOT importing or creating a separate
+      // learning_screen.dart file.
+      //
+      // The access token received from LoginScreen is
+      // passed directly into LearningScreen.
+      // --------------------------------------------------------
+      LearningScreen(accessToken: _accessToken),
 
-      // ==========================================================
-      // AI
-      // ==========================================================
+      // --------------------------------------------------------
+      // 2. AI ASSISTANT
+      // --------------------------------------------------------
       AIScreen(userName: _userName),
 
-      // ==========================================================
-      // WORKSPACE
-      // ==========================================================
-      const WorkspaceScreen(),
+      // --------------------------------------------------------
+      // 3. TICKETS
+      // --------------------------------------------------------
+      const TicketsScreen(),
 
-      // ==========================================================
-      // PROFILE
-      // ==========================================================
+      // --------------------------------------------------------
+      // 4. PROFILE
+      // --------------------------------------------------------
       ProfileScreen(userName: _userName, userEmail: _userEmail),
     ];
 
@@ -111,7 +145,13 @@ class _HomeScreenState extends State<HomeScreen> {
   // ============================================================
 
   void _changeTab(int index) {
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
+
+    if (index < 0 || index >= _pages.length) {
+      return;
+    }
 
     setState(() {
       _currentIndex = index;
@@ -124,23 +164,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // ----------------------------------------------------------
+    // WAIT UNTIL PAGES ARE INITIALIZED
+    // ----------------------------------------------------------
+
+    if (!_pagesInitialized) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    // ----------------------------------------------------------
+    // HOME SCREEN
+    // ----------------------------------------------------------
+
     return Scaffold(
-      // ==========================================================
-      // BACKGROUND
-      // ==========================================================
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: IndexedStack(index: _currentIndex, children: _pages),
 
-      // ==========================================================
-      // BODY
-      // ==========================================================
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pagesInitialized ? _pages : const [SizedBox.shrink()],
-      ),
-
-      // ==========================================================
-      // CUSTOM AIMNEST WAVE NAVIGATION
-      // ==========================================================
+      // --------------------------------------------------------
+      // BOTTOM NAVIGATION
+      // --------------------------------------------------------
       bottomNavigationBar: AImNestBottomNav(
         currentIndex: _currentIndex,
         onTap: _changeTab,

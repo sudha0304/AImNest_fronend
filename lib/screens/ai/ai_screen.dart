@@ -1,7 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
+import '../../services/api/api_client.dart';
+import '../../services/auth/token_storage.dart';
 import 'widgets/animated_background.dart';
 import 'widgets/menu_button.dart';
 import 'widgets/notification_button.dart';
@@ -11,10 +11,6 @@ import 'widgets/typing_indicator.dart';
 import 'widgets/empty_chat.dart';
 
 class AIScreen extends StatefulWidget {
-  // ============================================================
-  // LOGGED-IN USER NAME
-  // ============================================================
-
   final String userName;
 
   const AIScreen({super.key, required this.userName});
@@ -24,74 +20,41 @@ class AIScreen extends StatefulWidget {
 }
 
 class _AIScreenState extends State<AIScreen> {
-  // ============================================================
-  // CURRENT CHAT
-  // ============================================================
+  final ApiClient _apiClient = ApiClient();
+  final TokenStorage _tokenStorage = TokenStorage();
 
   final List<Map<String, dynamic>> _messages = [];
-
-  // ============================================================
-  // RECENT CONVERSATIONS
-  // ============================================================
-
   final List<Map<String, dynamic>> _recentConversations = [];
 
-  // ============================================================
-  // AI TYPING
-  // ============================================================
-
   bool _isTyping = false;
-
-  // ============================================================
-  // CURRENT CHAT TITLE
-  // ============================================================
+  bool _isLoadingHistory = false;
 
   String _currentChatTitle = 'New Chat';
-
-  // ============================================================
-  // CHAT SESSION ID
-  // ============================================================
-
+  String? _conversationId;
   int _chatSessionId = 0;
 
-  // ============================================================
-  // CURRENT USER NAME
-  // ============================================================
-
   String get _displayName {
-    final String name = widget.userName.trim();
-
-    if (name.isEmpty) {
-      return 'User';
-    }
-
-    return name;
+    final name = widget.userName.trim();
+    return name.isEmpty ? 'User' : name;
   }
 
-  // ============================================================
-  // SEND MESSAGE
-  // ============================================================
+  @override
+  void initState() {
+    super.initState();
+    _loadRecentConversations();
+  }
 
-  void _sendMessage(String text) {
-    if (text.trim().isEmpty) {
-      return;
-    }
+  Future<String?> _getAccessToken() => _tokenStorage.getAccessToken();
 
-    final String cleanText = text.trim();
+  Future<void> _sendMessage(String text) async {
+    if (text.trim().isEmpty || _isTyping) return;
 
-    // ==========================================================
-    // CREATE CHAT TITLE FROM FIRST MESSAGE
-    // ==========================================================
+    final cleanText = text.trim();
+    final currentSession = _chatSessionId;
 
     if (_messages.isEmpty) {
       _currentChatTitle = _createChatTitle(cleanText);
     }
-
-    // ==========================================================
-    // CURRENT SESSION
-    // ==========================================================
-
-    final int currentSession = _chatSessionId;
 
     setState(() {
       _messages.add({
@@ -99,123 +62,295 @@ class _AIScreenState extends State<AIScreen> {
         'isUser': true,
         'time': _currentTime(),
       });
-
       _isTyping = true;
     });
 
-    // ==========================================================
-    // FAKE AI RESPONSE
-    // ==========================================================
+    try {
+      final accessToken = await _getAccessToken();
 
-    Timer(const Duration(seconds: 1), () {
-      if (!mounted) return;
+      if (accessToken == null || accessToken.trim().isEmpty) {
+        throw Exception('Login session expired. Please login again.');
+      }
 
-      // ------------------------------------------------------
-      // Ignore response if user started another chat
-      // ------------------------------------------------------
+      if (currentSession != _chatSessionId || !mounted) return;
 
-      if (currentSession != _chatSessionId) {
-        return;
+      if (_conversationId == null) {
+        final result = await _apiClient.createConversation(
+          title: _currentChatTitle,
+          accessToken: accessToken,
+        );
+
+        _checkResponse(result, 'Unable to create AI conversation.');
+
+        final data = result['data'] as Map<String, dynamic>? ?? {};
+        _conversationId = data['id']?.toString();
+
+        if (_conversationId == null || _conversationId!.isEmpty) {
+          throw Exception('Backend did not return a conversation ID.');
+        }
+      }
+
+      final result = await _apiClient.sendAIMessage(
+        conversationId: _conversationId!,
+        message: cleanText,
+        accessToken: accessToken,
+      );
+
+      _checkResponse(result, 'AI request failed.');
+
+      if (!mounted || currentSession != _chatSessionId) return;
+
+      final data = result['data'] as Map<String, dynamic>? ?? {};
+      final assistant = data['message'] as Map<String, dynamic>?;
+
+      final reply =
+          assistant?['content']?.toString() ??
+          assistant?['body']?.toString() ??
+          '';
+
+      if (reply.trim().isEmpty) {
+        throw Exception('AI returned an empty response.');
       }
 
       setState(() {
         _messages.add({
-          'message': _getReply(cleanText),
+          'message': reply.trim(),
           'isUser': false,
           'time': _currentTime(),
         });
-
         _isTyping = false;
       });
-    });
-  }
 
-  // ============================================================
-  // CREATE CHAT TITLE
-  // ============================================================
+      await _loadRecentConversations(showError: false);
+    } catch (e) {
+      if (!mounted || currentSession != _chatSessionId) return;
 
-  String _createChatTitle(String message) {
-    if (message.length <= 30) {
-      return message;
-    }
+      setState(() => _isTyping = false);
 
-    return '${message.substring(0, 30)}...';
-  }
-
-  // ============================================================
-  // SAVE CURRENT CONVERSATION
-  // ============================================================
-
-  void _saveCurrentConversation() {
-    if (_messages.isEmpty) {
-      return;
-    }
-
-    // ----------------------------------------------------------
-    // Copy messages so future changes don't modify history
-    // ----------------------------------------------------------
-
-    final List<Map<String, dynamic>> savedMessages = _messages
-        .map((message) => Map<String, dynamic>.from(message))
-        .toList();
-
-    final Map<String, dynamic> conversation = {
-      'title': _currentChatTitle,
-      'time': _currentTime(),
-      'messages': savedMessages,
-    };
-
-    // ==========================================================
-    // REMOVE SAME CHAT IF ALREADY EXISTS
-    // ==========================================================
-
-    _recentConversations.removeWhere(
-      (item) => item['title'] == _currentChatTitle,
-    );
-
-    // ==========================================================
-    // ADD NEWEST FIRST
-    // ==========================================================
-
-    _recentConversations.insert(0, conversation);
-
-    // ==========================================================
-    // KEEP ONLY LAST 20
-    // ==========================================================
-
-    if (_recentConversations.length > 20) {
-      _recentConversations.removeRange(20, _recentConversations.length);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_friendlyError(e)),
+          duration: const Duration(seconds: 3),
+        ),
+      );
     }
   }
 
-  // ============================================================
-  // NEW CHAT
-  // ============================================================
+  void _checkResponse(Map<String, dynamic> response, String fallback) {
+    final status = response['statusCode'] as int? ?? 500;
 
-  void _startNewChat() {
+    if (status < 200 || status >= 300) {
+      throw Exception(_extractApiError(response) ?? fallback);
+    }
+  }
+
+  String? _extractApiError(Map<String, dynamic> response) {
+    final data = response['data'];
+
+    if (data is Map<String, dynamic>) {
+      final detail = data['detail'];
+      if (detail is String && detail.trim().isNotEmpty) {
+        return detail.trim();
+      }
+
+      final message = data['message'];
+      if (message is String && message.trim().isNotEmpty) {
+        return message.trim();
+      }
+
+      if (detail is List && detail.isNotEmpty) {
+        return detail.first.toString();
+      }
+    }
+
+    return null;
+  }
+
+  String _friendlyError(Object error) {
+    return error.toString().replaceFirst('Exception: ', '').trim();
+  }
+
+  Future<void> _loadRecentConversations({bool showError = true}) async {
+    if (_isLoadingHistory) return;
+
+    _isLoadingHistory = true;
+
+    try {
+      final token = await _getAccessToken();
+      if (token == null || token.trim().isEmpty) return;
+
+      final result = await _apiClient.getConversations(accessToken: token);
+
+      _checkResponse(result, 'Unable to load recent conversations.');
+
+      final data = result['data'];
+      final List<dynamic> items = data is List
+          ? data
+          : data is Map<String, dynamic> && data['data'] is List
+          ? data['data'] as List<dynamic>
+          : <dynamic>[];
+
+      final converted = <Map<String, dynamic>>[];
+
+      for (final item in items) {
+        if (item is! Map) continue;
+
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString();
+
+        if (id == null || id.isEmpty) continue;
+
+        final title = map['title']?.toString().trim();
+
+        converted.add({
+          'id': id,
+          'title': title == null || title.isEmpty ? 'New Chat' : title,
+          'time': _formatBackendTime(map['updatedAt'] ?? map['updated_at']),
+        });
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _recentConversations
+          ..clear()
+          ..addAll(converted);
+      });
+    } catch (e) {
+      if (showError && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_friendlyError(e))));
+      }
+    } finally {
+      _isLoadingHistory = false;
+    }
+  }
+
+  Future<void> _openConversation(Map<String, dynamic> conversation) async {
+    final id = conversation['id']?.toString();
+    if (id == null || id.isEmpty) return;
+
     FocusScope.of(context).unfocus();
-
-    // ==========================================================
-    // SAVE CURRENT CHAT BEFORE CLEARING
-    // ==========================================================
-
-    _saveCurrentConversation();
-
-    // ==========================================================
-    // INVALIDATE OLD AI RESPONSE
-    // ==========================================================
-
     _chatSessionId++;
+    final session = _chatSessionId;
 
-    // ==========================================================
-    // CLEAR CURRENT CHAT
-    // ==========================================================
+    Navigator.pop(context);
 
     setState(() {
       _messages.clear();
+      _isTyping = true;
+      _conversationId = id;
+      _currentChatTitle = conversation['title']?.toString() ?? 'New Chat';
+    });
 
+    try {
+      final token = await _getAccessToken();
+      if (token == null || token.trim().isEmpty) {
+        throw Exception('Login session expired. Please login again.');
+      }
+
+      final result = await _apiClient.getConversationMessages(
+        conversationId: id,
+        accessToken: token,
+      );
+
+      _checkResponse(result, 'Unable to load conversation messages.');
+
+      final data = result['data'];
+      final List<dynamic> items = data is List
+          ? data
+          : data is Map<String, dynamic> && data['data'] is List
+          ? data['data'] as List<dynamic>
+          : <dynamic>[];
+
+      final loaded = <Map<String, dynamic>>[];
+
+      for (final item in items) {
+        if (item is! Map) continue;
+
+        final map = Map<String, dynamic>.from(item);
+        final content =
+            map['content']?.toString() ?? map['body']?.toString() ?? '';
+
+        if (content.trim().isEmpty) continue;
+
+        loaded.add({
+          'message': content,
+          'isUser': map['role']?.toString().toLowerCase() == 'user',
+          'time': _formatBackendTime(map['createdAt'] ?? map['created_at']),
+        });
+      }
+
+      if (!mounted || session != _chatSessionId) return;
+
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(loaded);
+        _isTyping = false;
+      });
+    } catch (e) {
+      if (!mounted || session != _chatSessionId) return;
+
+      setState(() {
+        _messages.clear();
+        _isTyping = false;
+      });
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyError(e))));
+    }
+  }
+
+  Future<void> _deleteConversation(String id) async {
+    try {
+      final token = await _getAccessToken();
+      if (token == null || token.trim().isEmpty) {
+        throw Exception('Login session expired. Please login again.');
+      }
+
+      final result = await _apiClient.deleteConversation(
+        conversationId: id,
+        accessToken: token,
+      );
+
+      _checkResponse(result, 'Unable to delete conversation.');
+
+      if (_conversationId == id && mounted) {
+        _chatSessionId++;
+
+        setState(() {
+          _conversationId = null;
+          _messages.clear();
+          _isTyping = false;
+          _currentChatTitle = 'New Chat';
+        });
+      }
+
+      await _loadRecentConversations(showError: false);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyError(e))));
+    }
+  }
+
+  String _createChatTitle(String message) {
+    if (message.length <= 30) return message;
+    return '${message.substring(0, 30)}...';
+  }
+
+  void _startNewChat() {
+    FocusScope.of(context).unfocus();
+    _chatSessionId++;
+
+    setState(() {
+      _messages.clear();
       _isTyping = false;
-
+      _conversationId = null;
       _currentChatTitle = 'New Chat';
     });
 
@@ -227,63 +362,40 @@ class _AIScreenState extends State<AIScreen> {
     );
   }
 
-  // ============================================================
-  // RECENT CONVERSATIONS
-  // ============================================================
-
   void _showRecentConversations() {
+    _loadRecentConversations(showError: false);
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        final ThemeData theme = Theme.of(context);
-
-        final bool isDarkMode = theme.brightness == Brightness.dark;
-
-        final Color backgroundColor = isDarkMode
-            ? const Color(0xff111322)
-            : Colors.white;
-
-        final Color textColor = isDarkMode
-            ? Colors.white
-            : const Color(0xff171827);
-
-        final Color secondaryColor = isDarkMode
-            ? Colors.grey.shade400
-            : Colors.grey.shade600;
+        final theme = Theme.of(context);
+        final dark = theme.brightness == Brightness.dark;
+        final background = dark ? const Color(0xff111322) : Colors.white;
+        final textColor = dark ? Colors.white : const Color(0xff171827);
+        final secondary = dark ? Colors.grey.shade400 : Colors.grey.shade600;
 
         return Container(
           height: MediaQuery.of(context).size.height * 0.72,
           decoration: BoxDecoration(
-            color: backgroundColor,
+            color: background,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: SafeArea(
             top: false,
             child: Column(
               children: [
-                // ==================================================
-                // HANDLE
-                // ==================================================
                 const SizedBox(height: 10),
-
                 Container(
                   width: 42,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: isDarkMode
-                        ? Colors.grey.shade700
-                        : Colors.grey.shade300,
+                    color: dark ? Colors.grey.shade700 : Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
-                // ==================================================
-                // HEADER
-                // ==================================================
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
@@ -300,55 +412,40 @@ class _AIScreenState extends State<AIScreen> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-
                             const SizedBox(height: 4),
-
                             Text(
                               'Continue where you left off',
-                              style: TextStyle(
-                                color: secondaryColor,
-                                fontSize: 12,
-                              ),
+                              style: TextStyle(color: secondary, fontSize: 12),
                             ),
                           ],
                         ),
                       ),
-
                       IconButton(
-                        onPressed: () {
-                          Navigator.pop(sheetContext);
-                        },
-                        icon: Icon(Icons.close_rounded, color: secondaryColor),
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: Icon(Icons.close_rounded, color: secondary),
                       ),
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 10),
-
-                // ==================================================
-                // CONVERSATIONS
-                // ==================================================
                 Expanded(
-                  child: _recentConversations.isEmpty
+                  child: _isLoadingHistory
+                      ? const Center(child: CircularProgressIndicator())
+                      : _recentConversations.isEmpty
                       ? _buildEmptyHistory(
                           textColor: textColor,
-                          secondaryColor: secondaryColor,
+                          secondaryColor: secondary,
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                          physics: const BouncingScrollPhysics(),
                           itemCount: _recentConversations.length,
                           itemBuilder: (context, index) {
-                            final Map<String, dynamic> conversation =
-                                _recentConversations[index];
-
                             return _buildConversationItem(
                               context,
-                              conversation,
+                              _recentConversations[index],
                               textColor,
-                              secondaryColor,
-                              isDarkMode,
+                              secondary,
+                              dark,
                             );
                           },
                         ),
@@ -360,10 +457,6 @@ class _AIScreenState extends State<AIScreen> {
       },
     );
   }
-
-  // ============================================================
-  // EMPTY HISTORY
-  // ============================================================
 
   Widget _buildEmptyHistory({
     required Color textColor,
@@ -388,9 +481,7 @@ class _AIScreenState extends State<AIScreen> {
                 size: 34,
               ),
             ),
-
             const SizedBox(height: 16),
-
             Text(
               'No Recent Conversations',
               style: TextStyle(
@@ -399,9 +490,7 @@ class _AIScreenState extends State<AIScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-
             const SizedBox(height: 6),
-
             Text(
               'Your previous chats will appear here.',
               textAlign: TextAlign.center,
@@ -413,24 +502,15 @@ class _AIScreenState extends State<AIScreen> {
     );
   }
 
-  // ============================================================
-  // CONVERSATION ITEM
-  // ============================================================
-
   Widget _buildConversationItem(
     BuildContext context,
     Map<String, dynamic> conversation,
     Color textColor,
     Color secondaryColor,
-    bool isDarkMode,
+    bool dark,
   ) {
-    final String title = conversation['title'] as String;
-
-    final String time = conversation['time'] as String;
-
-    final List<Map<String, dynamic>> messages = List<Map<String, dynamic>>.from(
-      conversation['messages'] as List,
-    );
+    final title = conversation['title']?.toString() ?? 'New Chat';
+    final time = conversation['time']?.toString() ?? '';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -439,24 +519,15 @@ class _AIScreenState extends State<AIScreen> {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            _openConversation(conversation);
-
-            Navigator.pop(context);
-          },
+          onTap: () => _openConversation(conversation),
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: isDarkMode
-                  ? const Color(0xff191C2D)
-                  : const Color(0xffF7F6FC),
+              color: dark ? const Color(0xff191C2D) : const Color(0xffF7F6FC),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
-                // ==================================================
-                // ICON
-                // ==================================================
                 Container(
                   width: 44,
                   height: 44,
@@ -470,12 +541,7 @@ class _AIScreenState extends State<AIScreen> {
                     size: 21,
                   ),
                 ),
-
                 const SizedBox(width: 12),
-
-                // ==================================================
-                // TEXT
-                // ==================================================
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,21 +556,31 @@ class _AIScreenState extends State<AIScreen> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-
                       const SizedBox(height: 4),
-
                       Text(
-                        '${messages.length} messages · $time',
+                        time.isEmpty ? 'Conversation' : time,
                         style: TextStyle(color: secondaryColor, fontSize: 10),
                       ),
                     ],
                   ),
                 ),
-
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: secondaryColor,
-                  size: 20,
+                PopupMenuButton<String>(
+                  icon: Icon(
+                    Icons.more_vert_rounded,
+                    color: secondaryColor,
+                    size: 20,
+                  ),
+                  onSelected: (value) {
+                    if (value == 'delete') {
+                      _deleteConversation(conversation['id'].toString());
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Text('Delete'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -514,105 +590,46 @@ class _AIScreenState extends State<AIScreen> {
     );
   }
 
-  // ============================================================
-  // OPEN OLD CONVERSATION
-  // ============================================================
+  String _formatBackendTime(dynamic value) {
+    if (value == null) return '';
 
-  void _openConversation(Map<String, dynamic> conversation) {
-    FocusScope.of(context).unfocus();
+    final raw = value.toString().trim();
+    if (raw.isEmpty) return '';
 
-    // ==========================================================
-    // INVALIDATE OLD TIMER
-    // ==========================================================
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return raw;
 
-    _chatSessionId++;
+    final local = parsed.toLocal();
+    final hour = local.hour > 12
+        ? local.hour - 12
+        : local.hour == 0
+        ? 12
+        : local.hour;
 
-    // ==========================================================
-    // COPY OLD MESSAGES
-    // ==========================================================
+    final minute = local.minute.toString().padLeft(2, '0');
+    final amPm = local.hour >= 12 ? 'PM' : 'AM';
 
-    final List<Map<String, dynamic>> oldMessages =
-        (conversation['messages'] as List)
-            .map((message) => Map<String, dynamic>.from(message as Map))
-            .toList();
-
-    setState(() {
-      _messages
-        ..clear()
-        ..addAll(oldMessages);
-
-      _isTyping = false;
-
-      _currentChatTitle = conversation['title'] as String;
-    });
+    return '$hour:$minute $amPm';
   }
-
-  // ============================================================
-  // AI RESPONSE
-  // ============================================================
-
-  String _getReply(String message) {
-    final String text = message.toLowerCase();
-
-    final String displayName = _displayName;
-
-    if (text.contains('hi') || text.contains('hello') || text.contains('hey')) {
-      return 'Hello $displayName 👋\n\n'
-          'Welcome to AImNest.\n'
-          'How can I help you today?';
-    }
-
-    if (text.contains('aws')) {
-      return 'AWS is one of the most popular cloud platforms.\n\n'
-          'We can start from IAM, EC2, S3 and gradually move '
-          'to DevOps services.';
-    }
-
-    if (text.contains('flutter')) {
-      return 'Flutter is Google\'s cross-platform framework.\n\n'
-          'We can build Android, iOS, Web and Desktop '
-          'applications using a single codebase.';
-    }
-
-    if (text.contains('devops')) {
-      return 'DevOps combines Development and Operations.\n\n'
-          'We can create a complete roadmap covering Linux, '
-          'Docker, Kubernetes, AWS and CI/CD.';
-    }
-
-    return 'I received your message:\n\n'
-        '"$message"\n\n'
-        'Later we\'ll connect me to Gemini or OpenAI so I can '
-        'answer intelligently.';
-  }
-
-  // ============================================================
-  // CURRENT TIME
-  // ============================================================
 
   String _currentTime() {
-    final DateTime now = DateTime.now();
+    final now = DateTime.now();
 
-    final int hour = now.hour > 12
+    final hour = now.hour > 12
         ? now.hour - 12
         : now.hour == 0
         ? 12
         : now.hour;
 
-    final String minute = now.minute.toString().padLeft(2, '0');
-
-    final String amPm = now.hour >= 12 ? 'PM' : 'AM';
+    final minute = now.minute.toString().padLeft(2, '0');
+    final amPm = now.hour >= 12 ? 'PM' : 'AM';
 
     return '$hour:$minute $amPm';
   }
 
-  // ============================================================
-  // BUILD
-  // ============================================================
-
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final theme = Theme.of(context);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -620,9 +637,6 @@ class _AIScreenState extends State<AIScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              // ==================================================
-              // TOP BAR
-              // ==================================================
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -631,17 +645,10 @@ class _AIScreenState extends State<AIScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // ============================================
-                    // MENU
-                    // ============================================
                     MenuButton(
                       onNewChat: _startNewChat,
                       onRecentHistory: _showRecentConversations,
                     ),
-
-                    // ============================================
-                    // NOTIFICATION
-                    // ============================================
                     NotificationButton(
                       notificationCount: 3,
                       onTap: () {
@@ -655,23 +662,12 @@ class _AIScreenState extends State<AIScreen> {
                   ],
                 ),
               ),
-
-              // ==================================================
-              // CHAT AREA
-              // ==================================================
               Expanded(
                 child: _messages.isEmpty
                     ? EmptyChat(userName: _displayName)
                     : Column(
                         children: [
-                          // ==================================
-                          // CHAT LIST
-                          // ==================================
                           Expanded(child: ChatList(messages: _messages)),
-
-                          // ==================================
-                          // TYPING INDICATOR
-                          // ==================================
                           if (_isTyping)
                             const Padding(
                               padding: EdgeInsets.only(left: 16, bottom: 12),
@@ -680,10 +676,6 @@ class _AIScreenState extends State<AIScreen> {
                         ],
                       ),
               ),
-
-              // ==================================================
-              // CHAT INPUT
-              // ==================================================
               Padding(
                 padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
                 child: ChatInput(onSend: _sendMessage),

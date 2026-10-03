@@ -21,12 +21,6 @@ import '../../screens/auth/signup_screen.dart';
 import '../../screens/home/home_screen.dart';
 
 // ============================================================
-// WORKSPACE
-// ============================================================
-
-import '../../screens/workspace/create_workspace_screen.dart';
-
-// ============================================================
 // SETTINGS
 // ============================================================
 
@@ -45,8 +39,6 @@ class AppRoutes {
   static const String otp = '/otp';
 
   static const String home = '/home';
-
-  static const String createWorkspace = '/create-workspace';
 
   static const String settings = '/settings';
 
@@ -108,18 +100,6 @@ class AppRoutes {
           settings: routeSettings,
           builder: (context) {
             return const HomeScreen();
-          },
-        );
-
-      // ========================================================
-      // CREATE WORKSPACE
-      // ========================================================
-
-      case createWorkspace:
-        return MaterialPageRoute(
-          settings: routeSettings,
-          builder: (context) {
-            return const CreateWorkspaceScreen();
           },
         );
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/routes/app_routes.dart';
+import '../create_workspace_screen.dart';
 
 class EmptyWorkspace extends StatelessWidget {
   const EmptyWorkspace({super.key});
@@ -101,7 +101,12 @@ class EmptyWorkspace extends StatelessWidget {
 
               child: ElevatedButton.icon(
                 onPressed: () {
-                  Navigator.pushNamed(context, AppRoutes.createWorkspace);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const CreateWorkspaceScreen(),
+                    ),
+                  );
                 },
 
                 icon: const Icon(Icons.add),

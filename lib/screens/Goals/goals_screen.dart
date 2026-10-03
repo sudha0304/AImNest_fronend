@@ -1,97 +1,150 @@
 import 'package:flutter/material.dart';
 
+import '../../models/goal_analysis_model.dart';
+import '../../services/goal_service.dart';
+
 class LearningScreen extends StatefulWidget {
-  const LearningScreen({super.key});
+  final String? accessToken;
+
+  const LearningScreen({super.key, this.accessToken});
 
   @override
   State<LearningScreen> createState() => _LearningScreenState();
 }
 
 class _LearningScreenState extends State<LearningScreen> {
-  // ============================================================
-  // COLORS
-  // ============================================================
-
-  static const Color primaryColor = Color(0xFF6C3BFF);
+  static const Color primaryColor = Color(0xFF2563EB);
   static const Color blueColor = Color(0xFF2563EB);
   static const Color greenColor = Color(0xFF22C55E);
   static const Color orangeColor = Color(0xFFF59E0B);
-  static const Color redColor = Color(0xFFEF4444);
-
-  // ============================================================
-  // SEARCH
-  // ============================================================
 
   final TextEditingController _searchController = TextEditingController();
+  int _selectedTab = 0;
 
-  // ============================================================
-  // CATEGORY
-  // ============================================================
-
-  int _selectedCategory = 0;
-
-  final List<String> _categories = [
-    'All',
-    'DevOps',
-    'AWS',
-    'Cloud',
-    'Kubernetes',
-    'Career',
-  ];
-
-  // ============================================================
-  // GOALS
-  // ============================================================
+  final List<String> _tabs = ['All', 'In Progress', 'Not Started', 'Completed'];
 
   final List<Map<String, dynamic>> _goals = [
     {
       'id': 'goal_1',
-      'title': 'Become a DevOps Engineer',
-      'description': 'Build strong DevOps skills and become job ready.',
-      'category': 'DevOps',
+      'title': 'Linux Administrator',
+      'description': 'Learn and master Linux system administration skills.',
+      'category': 'Linux',
       'priority': 'High',
-      'deadline': '30 Sep 2026',
+      'deadline': '31 Dec 2026',
       'completed': false,
       'tasks': <Map<String, dynamic>>[
-        {'title': 'Learn Linux Fundamentals', 'completed': true},
-        {'title': 'Learn Git and GitHub', 'completed': true},
-        {'title': 'Learn Docker', 'completed': false},
-        {'title': 'Learn Kubernetes', 'completed': false},
-        {'title': 'Learn AWS', 'completed': false},
+        {'title': 'Linux Fundamentals', 'completed': true},
+        {'title': 'File Permissions', 'completed': true},
+        {'title': 'Users and Groups', 'completed': true},
+        {'title': 'Process Management', 'completed': false},
+        {'title': 'Linux Networking', 'completed': false},
       ],
       'milestones': <Map<String, dynamic>>[
-        {'title': 'Linux & Git Complete', 'completed': true},
-        {'title': 'Docker Complete', 'completed': false},
-        {'title': 'Kubernetes Complete', 'completed': false},
-        {'title': 'AWS Complete', 'completed': false},
+        {'title': 'Linux Fundamentals', 'completed': true},
+        {'title': 'File Administration', 'completed': true},
+        {'title': 'System Administration', 'completed': false},
       ],
     },
     {
       'id': 'goal_2',
-      'title': 'AWS Certification',
-      'description': 'Prepare for AWS certification with structured learning.',
-      'category': 'AWS',
-      'priority': 'High',
-      'deadline': '15 Oct 2026',
+      'title': 'Cloud Engineer',
+      'description': 'Learn cloud platforms and core infrastructure services.',
+      'category': 'Cloud',
+      'priority': 'Medium',
+      'deadline': '31 Jan 2027',
       'completed': false,
       'tasks': <Map<String, dynamic>>[
-        {'title': 'Learn EC2', 'completed': true},
-        {'title': 'Learn S3', 'completed': true},
-        {'title': 'Learn IAM', 'completed': true},
-        {'title': 'Learn VPC', 'completed': false},
-        {'title': 'Practice Mock Exams', 'completed': false},
+        {'title': 'Cloud Fundamentals', 'completed': true},
+        {'title': 'AWS Core Services', 'completed': false},
+        {'title': 'IAM and Security', 'completed': false},
+        {'title': 'Networking', 'completed': false},
+        {'title': 'Cloud Projects', 'completed': false},
       ],
       'milestones': <Map<String, dynamic>>[
-        {'title': 'AWS Fundamentals', 'completed': true},
+        {'title': 'Cloud Fundamentals', 'completed': true},
         {'title': 'Core Services', 'completed': false},
-        {'title': 'Mock Exam', 'completed': false},
+      ],
+    },
+    {
+      'id': 'goal_3',
+      'title': 'Kubernetes Specialist',
+      'description': 'Understand and manage Kubernetes clusters in production.',
+      'category': 'Kubernetes',
+      'priority': 'High',
+      'deadline': '28 Feb 2027',
+      'completed': false,
+      'tasks': <Map<String, dynamic>>[
+        {'title': 'Kubernetes Architecture', 'completed': true},
+        {'title': 'Pods and Workloads', 'completed': true},
+        {'title': 'Services and Networking', 'completed': false},
+        {'title': 'Storage', 'completed': false},
+        {'title': 'Troubleshooting', 'completed': false},
+      ],
+      'milestones': <Map<String, dynamic>>[
+        {'title': 'Fundamentals', 'completed': true},
+        {'title': 'Networking', 'completed': false},
+      ],
+    },
+    {
+      'id': 'goal_4',
+      'title': 'DevOps Engineer',
+      'description': 'Learn CI/CD, automation and infrastructure as code.',
+      'category': 'DevOps',
+      'priority': 'High',
+      'deadline': '31 Mar 2027',
+      'completed': false,
+      'tasks': <Map<String, dynamic>>[
+        {'title': 'Git and GitHub', 'completed': false},
+        {'title': 'CI/CD', 'completed': false},
+        {'title': 'Docker', 'completed': false},
+        {'title': 'Terraform', 'completed': false},
+        {'title': 'Monitoring', 'completed': false},
+      ],
+      'milestones': <Map<String, dynamic>>[
+        {'title': 'Source Control', 'completed': false},
+        {'title': 'CI/CD', 'completed': false},
+      ],
+    },
+    {
+      'id': 'goal_5',
+      'title': 'System Security',
+      'description': 'Learn system hardening, security and monitoring.',
+      'category': 'Security',
+      'priority': 'Medium',
+      'deadline': '30 Apr 2027',
+      'completed': false,
+      'tasks': <Map<String, dynamic>>[
+        {'title': 'System Hardening', 'completed': true},
+        {'title': 'Security Policies', 'completed': true},
+        {'title': 'Monitoring', 'completed': true},
+        {'title': 'Incident Response', 'completed': false},
+      ],
+      'milestones': <Map<String, dynamic>>[
+        {'title': 'Hardening', 'completed': true},
+        {'title': 'Monitoring', 'completed': true},
+      ],
+    },
+    {
+      'id': 'goal_6',
+      'title': 'Infrastructure Engineer',
+      'description': 'Learn servers, storage, networking and monitoring.',
+      'category': 'Infrastructure',
+      'priority': 'Medium',
+      'deadline': '31 May 2027',
+      'completed': false,
+      'tasks': <Map<String, dynamic>>[
+        {'title': 'Server Management', 'completed': true},
+        {'title': 'Storage', 'completed': false},
+        {'title': 'Networking', 'completed': false},
+        {'title': 'Monitoring', 'completed': false},
+        {'title': 'Backup and Recovery', 'completed': false},
+      ],
+      'milestones': <Map<String, dynamic>>[
+        {'title': 'Servers', 'completed': true},
+        {'title': 'Infrastructure', 'completed': false},
       ],
     },
   ];
-
-  // ============================================================
-  // DISPOSE
-  // ============================================================
 
   @override
   void dispose() {
@@ -99,576 +152,208 @@ class _LearningScreenState extends State<LearningScreen> {
     super.dispose();
   }
 
-  // ============================================================
-  // BUILD
-  // ============================================================
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    final bool isDark = theme.brightness == Brightness.dark;
-
-    final Color backgroundColor = isDark
-        ? const Color(0xFF0D1020)
-        : const Color(0xFFF6F7FB);
-
-    final Color cardColor = isDark ? const Color(0xFF181B30) : Colors.white;
-
-    final Color textColor = isDark ? Colors.white : const Color(0xFF151A2F);
-
-    final Color secondaryTextColor = isDark
-        ? Colors.grey.shade400
-        : Colors.grey.shade600;
-
-    final visibleGoals = _getVisibleGoals();
+    final isDark = theme.brightness == Brightness.dark;
+    final background = isDark ? const Color(0xFF0D1020) : Colors.white;
+    final card = isDark ? const Color(0xFF181B30) : Colors.white;
+    final text = isDark ? Colors.white : const Color(0xFF101A3A);
+    final secondary = isDark ? Colors.grey.shade400 : const Color(0xFF64708A);
+    final goals = _visibleGoals();
 
     return Scaffold(
-      backgroundColor: backgroundColor,
-
-      // ========================================================
-      // APP BAR
-      // ========================================================
-      appBar: AppBar(
-        backgroundColor: backgroundColor,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-
-        title: Text(
-          'Goals',
-          style: TextStyle(
-            color: textColor,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-
-        centerTitle: true,
-      ),
-
-      // ========================================================
-      // BODY
-      // ========================================================
+      backgroundColor: background,
       body: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-
-          slivers: [
-            // ==================================================
-            // HEADER
-            // ==================================================
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-
-                  children: [
-                    Text(
-                      'My Goals 🎯',
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    Text(
-                      'Set goals, track progress and achieve more.',
-                      style: TextStyle(color: secondaryTextColor, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // ==================================================
-            // SEARCH
-            // ==================================================
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-
-                child: TextField(
-                  controller: _searchController,
-
-                  onChanged: (_) {
-                    setState(() {});
-                  },
-
-                  style: TextStyle(color: textColor),
-
-                  decoration: InputDecoration(
-                    hintText: 'Search goals...',
-
-                    hintStyle: TextStyle(color: secondaryTextColor),
-
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      color: secondaryTextColor,
-                    ),
-
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            onPressed: () {
-                              _searchController.clear();
-
-                              setState(() {});
-                            },
-                            icon: Icon(
-                              Icons.close_rounded,
-                              color: secondaryTextColor,
-                            ),
-                          )
-                        : null,
-
-                    filled: true,
-
-                    fillColor: cardColor,
-
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide.none,
-                    ),
-
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide.none,
-                    ),
-
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-
-                      borderSide: const BorderSide(
-                        color: primaryColor,
-                        width: 1.3,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 26)),
-
-            // ==================================================
-            // CONTINUE GOAL
-            // ==================================================
-            SliverToBoxAdapter(
-              child: _sectionTitle('Continue Goal', textColor),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 14)),
-
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-
-                child: _buildContinueGoal(
-                  cardColor,
-                  textColor,
-                  secondaryTextColor,
-                  isDark,
-                ),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 28)),
-
-            // ==================================================
-            // CATEGORIES
-            // ==================================================
-            SliverToBoxAdapter(child: _sectionTitle('Categories', textColor)),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 14)),
-
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 46,
-
-                child: ListView.separated(
-                  padding: const EdgeInsets.only(left: 20, right: 20),
-
-                  scrollDirection: Axis.horizontal,
-
-                  physics: const BouncingScrollPhysics(),
-
-                  itemCount: _categories.length,
-
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-
-                  itemBuilder: (context, index) {
-                    final bool selected = _selectedCategory == index;
-
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedCategory = index;
-                        });
-                      },
-
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-
-                        decoration: BoxDecoration(
-                          color: selected ? primaryColor : cardColor,
-
-                          borderRadius: BorderRadius.circular(22),
-
-                          border: Border.all(
-                            color: selected
-                                ? primaryColor
-                                : isDark
-                                ? Colors.white.withValues(alpha: .08)
-                                : Colors.grey.shade200,
-                          ),
-                        ),
-
-                        child: Text(
-                          _categories[index],
-
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Goals',
                           style: TextStyle(
-                            color: selected ? Colors.white : textColor,
-
-                            fontSize: 11,
-
-                            fontWeight: FontWeight.w600,
+                            color: text,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 28)),
-
-            // ==================================================
-            // MY GOALS
-            // ==================================================
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'My Goals',
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                        const SizedBox(height: 3),
+                        Text(
+                          '${_goals.length} goals',
+                          style: TextStyle(color: secondary, fontSize: 14),
                         ),
-                      ),
+                      ],
                     ),
-
-                    Text(
-                      '${visibleGoals.length} goals',
-                      style: TextStyle(color: secondaryTextColor, fontSize: 11),
-                    ),
-                  ],
-                ),
+                  ),
+                  IconButton(
+                    onPressed: () {},
+                    icon: Icon(Icons.search_rounded, color: text, size: 27),
+                  ),
+                  IconButton(
+                    onPressed: () {},
+                    icon: Icon(Icons.tune_rounded, color: text, size: 25),
+                  ),
+                  const SizedBox(width: 2),
+                  FloatingActionButton.small(
+                    heroTag: 'goals_top_add',
+                    onPressed: _showCreateGoalDialog,
+                    backgroundColor: primaryColor,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    child: const Icon(Icons.add_rounded),
+                  ),
+                ],
               ),
             ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 14)),
-
-            // ==================================================
-            // GOAL LIST
-            // ==================================================
-            if (visibleGoals.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-
-                  child: _buildEmptyState(
-                    cardColor,
-                    textColor,
-                    secondaryTextColor,
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 42,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                scrollDirection: Axis.horizontal,
+                itemCount: _tabs.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 28),
+                itemBuilder: (_, index) {
+                  final selected = _selectedTab == index;
+                  final count = _tabCount(index);
+                  return InkWell(
+                    onTap: () => setState(() => _selectedTab = index),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              _tabs[index],
+                              style: TextStyle(
+                                color: selected ? primaryColor : text,
+                                fontSize: 14,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? primaryColor.withValues(alpha: .10)
+                                    : (isDark
+                                          ? Colors.white10
+                                          : const Color(0xFFF0F3F8)),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '$count',
+                                style: TextStyle(
+                                  color: selected ? primaryColor : secondary,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 9),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          height: 2.5,
+                          width: selected ? 58 : 0,
+                          color: primaryColor,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            Divider(
+              height: 1,
+              color: isDark ? Colors.white10 : const Color(0xFFE8ECF3),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(color: text),
+                decoration: InputDecoration(
+                  hintText: 'Search goals...',
+                  hintStyle: TextStyle(color: secondary, fontSize: 13),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: secondary,
+                    size: 21,
+                  ),
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                          },
+                          icon: Icon(Icons.close_rounded, color: secondary),
+                        ),
+                  filled: true,
+                  fillColor: isDark
+                      ? const Color(0xFF15182A)
+                      : const Color(0xFFF7F9FC),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDark ? Colors.white10 : const Color(0xFFE7EBF2),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDark ? Colors.white10 : const Color(0xFFE7EBF2),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: primaryColor),
                   ),
                 ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final goal = visibleGoals[index];
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-
-                      child: _buildGoalCard(
-                        goal,
-                        cardColor,
-                        textColor,
-                        secondaryTextColor,
+              ),
+            ),
+            Expanded(
+              child: goals.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No goals found',
+                        style: TextStyle(color: secondary),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: goals.length,
+                      separatorBuilder: (_, __) => Divider(
+                        height: 1,
+                        color: isDark
+                            ? Colors.white10
+                            : const Color(0xFFE9EDF4),
+                      ),
+                      itemBuilder: (_, index) => _buildCompactGoal(
+                        goals[index],
+                        text,
+                        secondary,
+                        card,
                         isDark,
                       ),
-                    );
-                  }, childCount: visibleGoals.length),
-                ),
-              ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 130)),
-          ],
-        ),
-      ),
-
-      // ========================================================
-      // NEW GOAL
-      // ========================================================
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showCreateGoalDialog,
-
-        backgroundColor: primaryColor,
-
-        foregroundColor: Colors.white,
-
-        icon: const Icon(Icons.add_rounded),
-
-        label: const Text(
-          'New Goal',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // SECTION TITLE
-  // ============================================================
-
-  Widget _sectionTitle(String title, Color textColor) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-
-      child: Text(
-        title,
-        style: TextStyle(
-          color: textColor,
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // CONTINUE GOAL
-  // ============================================================
-
-  Widget _buildContinueGoal(
-    Color cardColor,
-    Color textColor,
-    Color secondaryTextColor,
-    bool isDark,
-  ) {
-    final goal = _goals.first;
-
-    final double progress = _calculateGoalProgress(goal);
-
-    final int percentage = (progress * 100).round();
-
-    final tasks = List<Map<String, dynamic>>.from(goal['tasks'] as List);
-
-    final int completedTasks = tasks
-        .where((task) => task['completed'] == true)
-        .length;
-
-    return GestureDetector(
-      onTap: () {
-        _openGoalDetails(goal, isDark);
-      },
-
-      child: Container(
-        padding: const EdgeInsets.all(18),
-
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF20264A) : const Color(0xFF2452C9),
-
-          borderRadius: BorderRadius.circular(22),
-
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .10),
-
-              blurRadius: 14,
-
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-
-          children: [
-            // --------------------------------------------------
-            // TOP
-            // --------------------------------------------------
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .15),
-
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-
-                  child: const Icon(
-                    Icons.rocket_launch_rounded,
-                    color: Colors.white,
-                    size: 25,
-                  ),
-                ),
-
-                const SizedBox(width: 12),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-
-                    children: [
-                      Text(
-                        goal['title'] as String,
-
-                        maxLines: 1,
-
-                        overflow: TextOverflow.ellipsis,
-
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      Text(
-                        goal['description'] as String,
-
-                        maxLines: 2,
-
-                        overflow: TextOverflow.ellipsis,
-
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: .75),
-
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            // --------------------------------------------------
-            // PROGRESS LABEL
-            // --------------------------------------------------
-            Row(
-              children: [
-                const Text(
-                  'Progress',
-                  style: TextStyle(color: Colors.white, fontSize: 11),
-                ),
-
-                const Spacer(),
-
-                Text(
-                  '$percentage%',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 8),
-
-            // --------------------------------------------------
-            // PROGRESS
-            // --------------------------------------------------
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-
-              child: LinearProgressIndicator(
-                value: progress,
-
-                minHeight: 7,
-
-                backgroundColor: Colors.white.withValues(alpha: .18),
-
-                valueColor: const AlwaysStoppedAnimation(Colors.white),
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            Text(
-              '$completedTasks / ${tasks.length} Tasks Completed',
-
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: .78),
-
-                fontSize: 10,
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // --------------------------------------------------
-            // BUTTON
-            // --------------------------------------------------
-            SizedBox(
-              width: double.infinity,
-
-              child: ElevatedButton(
-                onPressed: () {
-                  _openGoalDetails(goal, isDark);
-                },
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-
-                  foregroundColor: isDark
-                      ? const Color(0xFF4D35C8)
-                      : const Color(0xFF2452C9),
-
-                  elevation: 0,
-
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                ),
-
-                child: const Text(
-                  'Continue Goal',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
+                    ),
             ),
           ],
         ),
@@ -676,365 +361,188 @@ class _LearningScreenState extends State<LearningScreen> {
     );
   }
 
-  // ============================================================
-  // GOAL CARD
-  // ============================================================
-
-  Widget _buildGoalCard(
-    Map<String, dynamic> goal,
-    Color cardColor,
-    Color textColor,
-    Color secondaryTextColor,
-    bool isDark,
-  ) {
-    final double progress = _calculateGoalProgress(goal);
-
-    final int percentage = (progress * 100).round();
-
-    final bool completed = goal['completed'] as bool;
-
-    final Color color = _goalColor(goal['category'] as String);
-
-    final tasks = List<Map<String, dynamic>>.from(goal['tasks'] as List);
-
-    final int completedTasks = tasks
-        .where((task) => task['completed'] == true)
-        .length;
-
-    return GestureDetector(
-      onTap: () {
-        _openGoalDetails(goal, isDark);
-      },
-
-      child: Container(
-        padding: const EdgeInsets.all(16),
-
-        decoration: BoxDecoration(
-          color: cardColor,
-
-          borderRadius: BorderRadius.circular(20),
-
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: .06)
-                : Colors.grey.shade200,
-          ),
-
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? .08 : .035),
-
-              blurRadius: 12,
-
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-
-          children: [
-            Row(
-              children: [
-                // ------------------------------------------------
-                // ICON
-                // ------------------------------------------------
-                Container(
-                  width: 48,
-                  height: 48,
-
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: .12),
-
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-
-                  child: Icon(
-                    completed ? Icons.check_circle_rounded : Icons.flag_rounded,
-
-                    color: color,
-                  ),
-                ),
-
-                const SizedBox(width: 12),
-
-                // ------------------------------------------------
-                // TITLE
-                // ------------------------------------------------
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-
-                    children: [
-                      Text(
-                        goal['title'] as String,
-
-                        maxLines: 1,
-
-                        overflow: TextOverflow.ellipsis,
-
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      Text(
-                        goal['description'] as String,
-
-                        maxLines: 1,
-
-                        overflow: TextOverflow.ellipsis,
-
-                        style: TextStyle(
-                          color: secondaryTextColor,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                // ------------------------------------------------
-                // PERCENTAGE
-                // ------------------------------------------------
-                Text(
-                  '$percentage%',
-
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 15),
-
-            // ----------------------------------------------------
-            // PROGRESS
-            // ----------------------------------------------------
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-
-              child: LinearProgressIndicator(
-                value: progress,
-
-                minHeight: 7,
-
-                backgroundColor: isDark
-                    ? Colors.white.withValues(alpha: .07)
-                    : Colors.grey.shade200,
-
-                valueColor: AlwaysStoppedAnimation(color),
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // ----------------------------------------------------
-            // TASKS
-            // ----------------------------------------------------
-            Row(
-              children: [
-                Icon(
-                  Icons.task_alt_rounded,
-                  size: 14,
-                  color: secondaryTextColor,
-                ),
-
-                const SizedBox(width: 5),
-
-                Text(
-                  '$completedTasks/${tasks.length} Tasks',
-
-                  style: TextStyle(color: secondaryTextColor, fontSize: 10),
-                ),
-
-                const Spacer(),
-
-                Icon(
-                  Icons.calendar_today_rounded,
-                  size: 13,
-                  color: secondaryTextColor,
-                ),
-
-                const SizedBox(width: 5),
-
-                Text(
-                  goal['deadline'] as String,
-
-                  style: TextStyle(color: secondaryTextColor, fontSize: 10),
-                ),
-
-                const SizedBox(width: 4),
-
-                Icon(Icons.arrow_forward_ios_rounded, size: 12, color: color),
-              ],
-            ),
-
-            const SizedBox(height: 11),
-
-            // ----------------------------------------------------
-            // TAGS
-            // ----------------------------------------------------
-            Row(
-              children: [
-                _tag(goal['category'] as String, color),
-
-                const SizedBox(width: 7),
-
-                _tag(
-                  goal['priority'] as String,
-                  goal['priority'] == 'High' ? redColor : orangeColor,
-                ),
-
-                const Spacer(),
-
-                if (completed) _tag('Completed', greenColor),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // TAG
-  // ============================================================
-
-  Widget _tag(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .10),
-
-        borderRadius: BorderRadius.circular(20),
-      ),
-
-      child: Text(
-        text,
-
-        style: TextStyle(
-          color: color,
-          fontSize: 9,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // EMPTY STATE
-  // ============================================================
-
-  Widget _buildEmptyState(
-    Color cardColor,
-    Color textColor,
-    Color secondaryTextColor,
-  ) {
-    return Container(
-      width: double.infinity,
-
-      padding: const EdgeInsets.all(30),
-
-      decoration: BoxDecoration(
-        color: cardColor,
-
-        borderRadius: BorderRadius.circular(20),
-      ),
-
-      child: Column(
-        children: [
-          Icon(
-            Icons.flag_outlined,
-            size: 45,
-            color: secondaryTextColor.withValues(alpha: .45),
-          ),
-
-          const SizedBox(height: 12),
-
-          Text(
-            'No goals found',
-
-            style: TextStyle(
-              color: textColor,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 5),
-
-          Text(
-            'Create a new goal to get started.',
-
-            textAlign: TextAlign.center,
-
-            style: TextStyle(color: secondaryTextColor, fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // FILTER GOALS
-  // ============================================================
-
-  List<Map<String, dynamic>> _getVisibleGoals() {
-    final String search = _searchController.text.trim().toLowerCase();
-
+  List<Map<String, dynamic>> _visibleGoals() {
+    final query = _searchController.text.trim().toLowerCase();
     return _goals.where((goal) {
-      final String title = goal['title'].toString().toLowerCase();
-
-      final String description = goal['description'].toString().toLowerCase();
-
-      final String category = goal['category'].toString().toLowerCase();
-
-      // --------------------------------------------------------
-      // SEARCH
-      // --------------------------------------------------------
-
-      if (search.isNotEmpty) {
-        final bool matchesSearch =
-            title.contains(search) ||
-            description.contains(search) ||
-            category.contains(search);
-
-        if (!matchesSearch) {
-          return false;
-        }
+      final title = goal['title'].toString().toLowerCase();
+      if (query.isNotEmpty &&
+          !title.contains(query) &&
+          !goal['description'].toString().toLowerCase().contains(query)) {
+        return false;
       }
-
-      // --------------------------------------------------------
-      // CATEGORY
-      // --------------------------------------------------------
-
-      if (_selectedCategory != 0) {
-        final selected = _categories[_selectedCategory].toLowerCase();
-
-        if (category != selected) {
-          return false;
-        }
-      }
-
+      final progress = _calculateGoalProgress(goal);
+      if (_selectedTab == 1) return progress > 0 && progress < 1;
+      if (_selectedTab == 2) return progress == 0;
+      if (_selectedTab == 3) return progress >= 1;
       return true;
     }).toList();
   }
 
-  // ============================================================
-  // GOAL PROGRESS
-  // ============================================================
+  int _tabCount(int tab) {
+    if (tab == 0) return _goals.length;
+    return _goals.where((goal) {
+      final p = _calculateGoalProgress(goal);
+      if (tab == 1) return p > 0 && p < 1;
+      if (tab == 2) return p == 0;
+      return p >= 1;
+    }).length;
+  }
+
+  Widget _buildCompactGoal(
+    Map<String, dynamic> goal,
+    Color text,
+    Color secondary,
+    Color card,
+    bool isDark,
+  ) {
+    final progress = _calculateGoalProgress(goal);
+    final percentage = (progress * 100).round();
+    final color = _goalColor(goal['category'] as String);
+    final tasks = List<Map<String, dynamic>>.from(goal['tasks'] as List);
+    final status = progress >= 1
+        ? 'Completed'
+        : progress > 0
+        ? 'In Progress'
+        : 'Not Started';
+    final statusColor = status == 'Completed'
+        ? greenColor
+        : status == 'Not Started'
+        ? orangeColor
+        : primaryColor;
+    return InkWell(
+      onTap: () => _openGoalDetails(goal, isDark),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 15),
+        child: Row(
+          children: [
+            Container(
+              width: 4,
+              height: 74,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                _goalIcon(goal['category'] as String),
+                color: color,
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          goal['title'] as String,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: text,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: .10),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          status,
+                          style: TextStyle(
+                            color: statusColor,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.confirmation_num_outlined,
+                        size: 14,
+                        color: secondary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${tasks.length} Tickets',
+                        style: TextStyle(color: secondary, fontSize: 11),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 5,
+                            backgroundColor: isDark
+                                ? Colors.white10
+                                : const Color(0xFFE8EDF5),
+                            valueColor: AlwaysStoppedAnimation(color),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        '$percentage%',
+                        style: TextStyle(
+                          color: text,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right_rounded, color: secondary, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+
+  IconData _goalIcon(String category) {
+    switch (category) {
+      case 'Linux':
+        return Icons.terminal_rounded;
+      case 'Cloud':
+        return Icons.cloud_outlined;
+      case 'Kubernetes':
+        return Icons.hub_outlined;
+      case 'DevOps':
+        return Icons.all_inclusive_rounded;
+      case 'Security':
+        return Icons.security_outlined;
+      default:
+        return Icons.dns_outlined;
+    }
+  }
 
   double _calculateGoalProgress(Map<String, dynamic> goal) {
     if (goal['completed'] == true) {
@@ -1433,6 +941,8 @@ class _LearningScreenState extends State<LearningScreen> {
 
           isDark: isDark,
 
+          accessToken: widget.accessToken,
+
           onChanged: () {
             setState(() {});
           },
@@ -1508,6 +1018,8 @@ class _GoalDetailsSheet extends StatefulWidget {
 
   final bool isDark;
 
+  final String? accessToken;
+
   final VoidCallback onChanged;
 
   final VoidCallback onDelete;
@@ -1515,6 +1027,7 @@ class _GoalDetailsSheet extends StatefulWidget {
   const _GoalDetailsSheet({
     required this.goal,
     required this.isDark,
+    this.accessToken,
     required this.onChanged,
     required this.onDelete,
   });
@@ -1524,6 +1037,13 @@ class _GoalDetailsSheet extends StatefulWidget {
 }
 
 class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
+  final GoalService _goalService = GoalService();
+
+  GoalAnalysis? _goalAnalysis;
+
+  bool _isAnalyzing = false;
+
+  String? _analysisError;
   // ============================================================
   // COLORS
   // ============================================================
@@ -1895,6 +1415,13 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
         const SizedBox(height: 14),
 
         // ------------------------------------------------------
+        // AI GOAL ANALYSIS
+        // ------------------------------------------------------
+        _buildAIAnalysisSection(cardColor, textColor, secondaryTextColor),
+
+        const SizedBox(height: 14),
+
+        // ------------------------------------------------------
         // ABOUT
         // ------------------------------------------------------
         Container(
@@ -2054,6 +1581,408 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
             ),
           ),
       ],
+    );
+  }
+
+  // ============================================================
+  // AI GOAL ANALYSIS
+  // ============================================================
+
+  Future<void> _analyzeGoalWithAI() async {
+    final goalId = widget.goal['id']?.toString();
+    final accessToken = widget.accessToken?.trim();
+
+    if (goalId == null || goalId.isEmpty) {
+      setState(() {
+        _analysisError = 'Goal ID is missing.';
+      });
+      return;
+    }
+
+    if (accessToken == null || accessToken.isEmpty) {
+      setState(() {
+        _analysisError =
+            'Access token is not available. Pass the logged-in user access token to LearningScreen.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isAnalyzing = true;
+      _analysisError = null;
+    });
+
+    try {
+      final result = await _goalService.analyzeGoal(
+        goalId: goalId,
+        accessToken: accessToken,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _goalAnalysis = result;
+        _isAnalyzing = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isAnalyzing = false;
+        _analysisError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Widget _buildAIAnalysisSection(
+    Color cardColor,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: primaryColor.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: primaryColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'AI Goal Analysis',
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Get a personalized learning analysis',
+                      style: TextStyle(color: secondaryTextColor, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _isAnalyzing ? null : _analyzeGoalWithAI,
+              icon: _isAnalyzing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.auto_awesome_rounded),
+              label: Text(
+                _isAnalyzing ? 'Analyzing Goal...' : 'Analyze with AI',
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: primaryColor.withValues(alpha: .55),
+                disabledForegroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ),
+          if (_analysisError != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: redColor.withValues(alpha: .08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                _analysisError!,
+                style: const TextStyle(
+                  color: redColor,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+          if (_goalAnalysis != null) ...[
+            const SizedBox(height: 18),
+            _buildAIAnalysisResult(textColor, secondaryTextColor),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAIAnalysisResult(Color textColor, Color secondaryTextColor) {
+    final analysis = _goalAnalysis!;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Analysis',
+          style: TextStyle(
+            color: textColor,
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          analysis.summary,
+          style: TextStyle(
+            color: secondaryTextColor,
+            fontSize: 12,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _aiInfoRow(
+          'Learner Level',
+          analysis.learnerLevel,
+          textColor,
+          secondaryTextColor,
+        ),
+        _aiInfoRow(
+          'Difficulty',
+          analysis.recommendedDifficulty,
+          textColor,
+          secondaryTextColor,
+        ),
+        if (analysis.skillGaps.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Skill Gaps',
+            style: TextStyle(
+              color: textColor,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...analysis.skillGaps.map(
+            (gap) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '• ',
+                    style: TextStyle(
+                      color: primaryColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      gap,
+                      style: TextStyle(color: secondaryTextColor, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (analysis.topics.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Recommended Topics',
+            style: TextStyle(
+              color: textColor,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...analysis.topics.map(
+            (topic) => Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: widget.isDark
+                    ? Colors.white.withValues(alpha: .04)
+                    : Colors.grey.withValues(alpha: .06),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          topic.title,
+                          style: TextStyle(
+                            color: textColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: primaryColor.withValues(alpha: .10),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          topic.priority,
+                          style: const TextStyle(
+                            color: primaryColor,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    topic.reason,
+                    style: TextStyle(
+                      color: secondaryTextColor,
+                      fontSize: 11,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (analysis.learningSequence.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Learning Sequence',
+            style: TextStyle(
+              color: textColor,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...analysis.learningSequence.asMap().entries.map(
+            (entry) => Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: primaryColor.withValues(alpha: .12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '${entry.key + 1}',
+                      style: const TextStyle(
+                        color: primaryColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      entry.value,
+                      style: TextStyle(color: secondaryTextColor, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (analysis.expectations != null &&
+            analysis.expectations!.trim().isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Expectations',
+            style: TextStyle(
+              color: textColor,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            analysis.expectations!,
+            style: TextStyle(
+              color: secondaryTextColor,
+              fontSize: 12,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _aiInfoRow(
+    String label,
+    String value,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Text(
+            '$label: ',
+            style: TextStyle(color: secondaryTextColor, fontSize: 12),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                color: textColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -71,7 +71,7 @@ class _SearchSectionState extends State<SearchSection> {
               // ==================================================
               // HINT
               // ==================================================
-              hintText: 'Search courses, workspace, AI...',
+              hintText: 'Search courses, tickets, AI...',
 
               hintStyle: TextStyle(
                 color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,

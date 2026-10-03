@@ -32,9 +32,9 @@ class QuickActions extends StatelessWidget {
                 color: Color(0xff2563EB),
               ),
               _ActionCard(
-                title: "Workspace",
-                subtitle: "Manage Projects",
-                icon: Icons.workspaces_rounded,
+                title: "Tickets",
+                subtitle: "Manage Tickets",
+                icon: Icons.confirmation_number_outlined,
                 color: Color(0xff10B981),
               ),
               _ActionCard(
