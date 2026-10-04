@@ -2,14 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'app/routes/app_routes.dart';
 import 'app/theme_controller.dart';
-import 'services/api/api_test.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Temporary backend connectivity test.
-  // Remove this after confirming the API connection.
-  testApiConnection();
 
   runApp(const AlmNestApp());
 }
