@@ -11,25 +11,14 @@ class ChatInput extends StatefulWidget {
 
 class _ChatInputState extends State<ChatInput>
     with SingleTickerProviderStateMixin {
-  // ==========================================================
-  // TEXT CONTROLLER
-  // ==========================================================
-
   final TextEditingController _controller = TextEditingController();
 
-  // ==========================================================
-  // GLOW ANIMATION
-  // ==========================================================
-
   late final AnimationController _glowController;
-
   late final Animation<double> _glowAnimation;
 
   bool _isTyping = false;
 
-  // ==========================================================
-  // INIT
-  // ==========================================================
+  static const Color _primaryColor = Color(0xFF6C3BFF);
 
   @override
   void initState() {
@@ -40,34 +29,24 @@ class _ChatInputState extends State<ChatInput>
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
 
-    _glowAnimation = Tween<double>(begin: 10, end: 24).animate(
+    _glowAnimation = Tween<double>(begin: 8, end: 16).animate(
       CurvedAnimation(parent: _glowController, curve: Curves.easeInOut),
     );
   }
-
-  // ==========================================================
-  // DISPOSE
-  // ==========================================================
 
   @override
   void dispose() {
     _controller.dispose();
     _glowController.dispose();
-
     super.dispose();
   }
 
-  // ==========================================================
-  // SEND MESSAGE
-  // ==========================================================
-
   void _sendMessage() {
-    final String text = _controller.text.trim();
+    final String message = _controller.text.trim();
 
-    if (text.isEmpty) return;
+    if (message.isEmpty) return;
 
-    widget.onSend(text);
-
+    widget.onSend(message);
     _controller.clear();
 
     setState(() {
@@ -75,200 +54,266 @@ class _ChatInputState extends State<ChatInput>
     });
   }
 
-  // ==========================================================
-  // BUILD
-  // ==========================================================
+  void _showAttachmentOptions() {
+    final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+          decoration: BoxDecoration(
+            color: isDarkMode ? const Color(0xFF17182B) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(
+              color: isDarkMode
+                  ? const Color(0xFF454064)
+                  : const Color(0xFFE5E0F7),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade500,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Text(
+                  'Add to your message',
+                  style: TextStyle(
+                    color: isDarkMode ? Colors.white : Colors.black87,
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    _buildAttachmentOption(
+                      icon: Icons.camera_alt_rounded,
+                      label: 'Camera',
+                      color: const Color(0xFF6C3BFF),
+                      isDarkMode: isDarkMode,
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _showComingSoon('Camera');
+                      },
+                    ),
+                    _buildAttachmentOption(
+                      icon: Icons.photo_library_rounded,
+                      label: 'Gallery',
+                      color: const Color(0xFF2196F3),
+                      isDarkMode: isDarkMode,
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _showComingSoon('Gallery');
+                      },
+                    ),
+                    _buildAttachmentOption(
+                      icon: Icons.insert_drive_file_rounded,
+                      label: 'File',
+                      color: const Color(0xFFFF9800),
+                      isDarkMode: isDarkMode,
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _showComingSoon('File');
+                      },
+                    ),
+                    _buildAttachmentOption(
+                      icon: Icons.link_rounded,
+                      label: 'Link',
+                      color: const Color(0xFF009688),
+                      isDarkMode: isDarkMode,
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _showComingSoon('Link');
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAttachmentOption({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required bool isDarkMode,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Icon(icon, color: color, size: 27),
+              ),
+              const SizedBox(height: 9),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showComingSoon(String option) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$option attachment will be available soon.'),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-
     final bool isDarkMode = theme.brightness == Brightness.dark;
-
-    // ========================================================
-    // THEME COLORS
-    // ========================================================
-
-    final Color inputBackground = theme.cardColor;
-
-    final Color borderColor = isDarkMode
-        ? const Color(0xff303149)
-        : const Color(0xffE5E7EB);
-
-    final Color attachmentBackground = isDarkMode
-        ? const Color(0xff24253A)
-        : const Color(0xffF4F4F8);
 
     final Color hintColor = isDarkMode
         ? Colors.grey.shade400
         : Colors.grey.shade500;
 
+    final Color backgroundColor = isDarkMode
+        ? const Color(0xFF17182B)
+        : Colors.white;
+
+    final Color borderColor = isDarkMode
+        ? const Color(0xFF454064)
+        : const Color(0xFFE5E0F7);
+
     return AnimatedBuilder(
       animation: _glowController,
-
       builder: (context, child) {
         return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20),
-
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
           decoration: BoxDecoration(
-            // =================================================
-            // INPUT BACKGROUND
-            // =================================================
-            color: inputBackground,
-
-            borderRadius: BorderRadius.circular(28),
-
-            // =================================================
-            // BORDER
-            // =================================================
-            border: Border.all(color: borderColor),
-
-            // =================================================
-            // GLOW
-            // =================================================
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(36),
+            border: Border.all(
+              color: _isTyping ? const Color(0xFF8B5CFF) : borderColor,
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
-                color: const Color(
-                  0xff6C3BFF,
-                ).withValues(alpha: isDarkMode ? 0.20 : 0.12),
-
-                blurRadius: _isTyping ? 30 : _glowAnimation.value,
-
-                spreadRadius: 1,
+                color: _primaryColor.withValues(
+                  alpha: isDarkMode ? 0.16 : 0.09,
+                ),
+                blurRadius: _isTyping ? 20 : _glowAnimation.value,
+                spreadRadius: 0.5,
               ),
             ],
           ),
-
-          child: Column(
+          child: Row(
             children: [
-              // =================================================
-              // TEXT FIELD
-              // =================================================
-              TextField(
-                controller: _controller,
-
-                minLines: 1,
-
-                maxLines: 5,
-
-                textInputAction: TextInputAction.send,
-
-                onSubmitted: (_) {
-                  _sendMessage();
-                },
-
-                onChanged: (value) {
-                  setState(() {
-                    _isTyping = value.trim().isNotEmpty;
-                  });
-                },
-
-                style: TextStyle(
-                  color: isDarkMode ? Colors.white : Colors.black87,
-
-                  fontSize: 16,
-                ),
-
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-
-                  hintText: 'Type anything...',
-
-                  hintStyle: TextStyle(color: hintColor, fontSize: 17),
+              // PLUS BUTTON
+              Material(
+                color: isDarkMode
+                    ? const Color(0xFF292A42)
+                    : const Color(0xFFF0EDFA),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _showAttachmentOptions,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 28,
+                      color: isDarkMode ? Colors.white : _primaryColor,
+                    ),
+                  ),
                 ),
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(width: 10),
 
-              // =================================================
-              // ACTION ROW
-              // =================================================
-              Row(
-                children: [
-                  // =============================================
-                  // ATTACH FILE
-                  // =============================================
-                  InkWell(
-                    borderRadius: BorderRadius.circular(30),
+              // MESSAGE INPUT
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  minLines: 1,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _sendMessage(),
+                  onChanged: (value) {
+                    setState(() {
+                      _isTyping = value.trim().isNotEmpty;
+                    });
+                  },
+                  style: TextStyle(
+                    color: isDarkMode ? Colors.white : Colors.black87,
+                    fontSize: 16,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Type a message...',
+                    hintStyle: TextStyle(color: hintColor, fontSize: 15),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                ),
+              ),
 
-                    onTap: () {},
+              const SizedBox(width: 8),
 
-                    child: Container(
-                      width: 46,
-                      height: 46,
-
-                      decoration: BoxDecoration(
-                        color: attachmentBackground,
-
-                        borderRadius: BorderRadius.circular(23),
-                      ),
-
-                      child: const Icon(
-                        Icons.attach_file,
-                        color: Color(0xff6C3BFF),
-                      ),
+              // SEND / MICROPHONE BUTTON
+              Material(
+                color: _primaryColor,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _isTyping ? _sendMessage : null,
+                  child: SizedBox(
+                    width: 46,
+                    height: 46,
+                    child: Icon(
+                      _isTyping ? Icons.send_rounded : Icons.mic_rounded,
+                      color: Colors.white,
+                      size: 24,
                     ),
                   ),
-
-                  const SizedBox(width: 10),
-
-                  // =============================================
-                  // IMAGE
-                  // =============================================
-                  InkWell(
-                    borderRadius: BorderRadius.circular(30),
-
-                    onTap: () {},
-
-                    child: Container(
-                      width: 46,
-                      height: 46,
-
-                      decoration: BoxDecoration(
-                        color: attachmentBackground,
-
-                        borderRadius: BorderRadius.circular(23),
-                      ),
-
-                      child: const Icon(
-                        Icons.image_outlined,
-                        color: Color(0xff6C3BFF),
-                      ),
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  // =============================================
-                  // SEND / MICROPHONE
-                  // =============================================
-                  InkWell(
-                    borderRadius: BorderRadius.circular(30),
-
-                    onTap: _sendMessage,
-
-                    child: Container(
-                      width: 56,
-                      height: 56,
-
-                      decoration: const BoxDecoration(
-                        color: Color(0xff6C3BFF),
-
-                        shape: BoxShape.circle,
-                      ),
-
-                      child: Icon(
-                        _isTyping ? Icons.arrow_upward_rounded : Icons.mic,
-
-                        color: Colors.white,
-
-                        size: 28,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),

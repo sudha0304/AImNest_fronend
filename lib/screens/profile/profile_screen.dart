@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-
 import '../../app/theme_controller.dart';
 import '../../app/routes/app_routes.dart';
 import '../../services/auth/token_storage.dart';
@@ -8,7 +8,6 @@ import 'edit_profile_screen.dart';
 class ProfileScreen extends StatefulWidget {
   final String userName;
   final String userEmail;
-
   const ProfileScreen({
     super.key,
     required this.userName,
@@ -22,27 +21,27 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   // ==========================================================
   // PROFILE DATA
-  // ==========================================================
 
+  // ==========================================================
   late String _name;
   late String _email;
-
   String _phone = '';
   String _bio = '';
 
   @override
   void initState() {
     super.initState();
-
     _name = widget.userName.trim().isNotEmpty ? widget.userName.trim() : 'User';
-
     _email = widget.userEmail.trim().isNotEmpty ? widget.userEmail.trim() : '';
+
+    // Restore the saved theme preference without blocking the screen.
+    unawaited(ThemeController.loadPreferencesFromBackend());
   }
 
   // ==========================================================
   // EDIT PROFILE
-  // ==========================================================
 
+  // ==========================================================
   Future<void> _openEditProfile() async {
     final result = await Navigator.push(
       context,
@@ -55,35 +54,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
-
     if (!mounted || result == null) {
       return;
     }
-
     if (result is Map<String, dynamic>) {
       setState(() {
         final String? updatedName = result['name']?.toString();
         final String? updatedEmail = result['email']?.toString();
         final String? updatedPhone = result['phone']?.toString();
         final String? updatedBio = result['bio']?.toString();
-
         if (updatedName != null && updatedName.trim().isNotEmpty) {
           _name = updatedName.trim();
         }
-
         if (updatedEmail != null && updatedEmail.trim().isNotEmpty) {
           _email = updatedEmail.trim();
         }
-
         if (updatedPhone != null) {
           _phone = updatedPhone;
         }
-
         if (updatedBio != null) {
           _bio = updatedBio;
         }
       });
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Profile updated successfully')),
       );
@@ -92,6 +84,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ==========================================================
   // BUILD
+
   // ==========================================================
 
   @override
@@ -100,22 +93,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       valueListenable: ThemeController.themeMode,
       builder: (context, themeMode, child) {
         final bool isDarkMode = themeMode == ThemeMode.dark;
-
         final ThemeData theme = Theme.of(context);
-
         final Color backgroundColor = theme.scaffoldBackgroundColor;
-
         final Color primaryText = isDarkMode
             ? Colors.white
             : const Color(0xff1D2475);
-
         final Color secondaryText = isDarkMode
             ? Colors.grey.shade400
             : Colors.grey.shade600;
-
         return Scaffold(
           backgroundColor: backgroundColor,
-
           // ==================================================
           // APP BAR
           // ==================================================
@@ -132,7 +119,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
-
           // ==================================================
           // BODY
           // ==================================================
@@ -186,9 +172,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 20),
-
                   // ==================================================
                   // NAME
                   // ==================================================
@@ -201,9 +185,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: primaryText,
                     ),
                   ),
-
                   const SizedBox(height: 6),
-
                   // ==================================================
                   // EMAIL
                   // ==================================================
@@ -212,7 +194,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(color: secondaryText, fontSize: 16),
                   ),
-
                   // ==================================================
                   // BIO
                   // ==================================================
@@ -228,9 +209,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ],
-
                   const SizedBox(height: 35),
-
                   // ==================================================
                   // EDIT PROFILE
                   // ==================================================
@@ -240,7 +219,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title: 'Edit Profile',
                     onTap: _openEditProfile,
                   ),
-
                   // ==================================================
                   // LANGUAGE
                   // ==================================================
@@ -252,12 +230,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _showLanguageSheet(context);
                     },
                   ),
-
                   // ==================================================
                   // DARK MODE
                   // ==================================================
                   _darkModeTile(context: context, isDarkMode: isDarkMode),
-
                   // ==================================================
                   // ABOUT
                   // ==================================================
@@ -269,9 +245,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _showAboutDialog(context);
                     },
                   ),
-
                   const SizedBox(height: 30),
-
                   // ==================================================
                   // LOGOUT
                   // ==================================================
@@ -300,7 +274,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 10),
                 ],
               ),
@@ -313,8 +286,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ==========================================================
   // PROFILE TILE
-  // ==========================================================
 
+  // ==========================================================
   Widget _profileTile({
     required BuildContext context,
     required IconData icon,
@@ -322,7 +295,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required VoidCallback onTap,
   }) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Card(
       margin: const EdgeInsets.only(bottom: 15),
       elevation: 1,
@@ -359,7 +331,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ==========================================================
   // DARK MODE TILE
+
   // ==========================================================
+  Future<void> _handleDarkModeChanged(bool value) async {
+    // Apply the theme immediately for a responsive UI.
+    ThemeController.setDarkMode(value);
+
+    // Persist the selection in the backend.
+    final bool saved = await ThemeController.saveDarkModePreference(value);
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved
+              ? 'Theme preference saved'
+              : 'Theme changed on this device, but could not be saved to your account',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
 
   Widget _darkModeTile({
     required BuildContext context,
@@ -392,9 +387,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         trailing: Switch(
           value: isDarkMode,
           activeThumbColor: const Color(0xff6C3BFF),
-          onChanged: (value) {
-            ThemeController.setDarkMode(value);
-          },
+          onChanged: _handleDarkModeChanged,
         ),
       ),
     );
@@ -402,11 +395,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ==========================================================
   // LANGUAGE BOTTOM SHEET
-  // ==========================================================
 
+  // ==========================================================
   void _showLanguageSheet(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-
     final List<String> languages = [
       'English',
       'Tamil',
@@ -415,7 +407,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       'Telugu',
       'Hindi',
     ];
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -472,7 +463,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     },
                     itemBuilder: (context, index) {
                       final String language = languages[index];
-
                       return Material(
                         color: isDark
                             ? const Color(0xff1B1C32)
@@ -482,11 +472,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           borderRadius: BorderRadius.circular(16),
                           onTap: () {
                             Navigator.pop(sheetContext);
-
                             if (!mounted) {
                               return;
                             }
-
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('$language selected'),
@@ -553,13 +541,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ==========================================================
   // ABOUT DIALOG
-  // ==========================================================
 
+  // ==========================================================
   void _showAboutDialog(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-
     final bool isDark = theme.brightness == Brightness.dark;
-
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -657,19 +643,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ==========================================================
   // LOGOUT DIALOG
-  // ==========================================================
 
+  // ==========================================================
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: Theme.of(context).cardColor,
-
           title: const Text('Logout'),
-
           content: const Text('Are you sure you want to logout?'),
-
           actions: [
             // ==================================================
             // CANCEL
@@ -680,7 +663,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
               child: const Text('Cancel'),
             ),
-
             // ==================================================
             // LOGOUT
             // ==================================================
@@ -691,15 +673,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               onPressed: () async {
                 Navigator.pop(dialogContext);
-
                 final TokenStorage tokenStorage = TokenStorage();
-
                 await tokenStorage.clearTokens();
-
                 if (!mounted) {
                   return;
                 }
-
                 Navigator.pushNamedAndRemoveUntil(
                   this.context,
                   AppRoutes.login,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app/routes/app_routes.dart';
@@ -5,6 +7,8 @@ import 'app/theme_controller.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+
+  unawaited(ThemeController.loadPreferencesFromBackend());
 
   runApp(const AlmNestApp());
 }
@@ -21,24 +25,17 @@ class AlmNestApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           title: 'AImNest',
 
-          // ==========================================================
-          // LIGHT THEME
-          // ==========================================================
+          // Light Theme
           theme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.light,
-
             primaryColor: const Color(0xff2563EB),
-
             colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xff2563EB),
               brightness: Brightness.light,
             ),
-
             scaffoldBackgroundColor: const Color(0xffF8FAFC),
-
             fontFamily: 'Poppins',
-
             appBarTheme: const AppBarTheme(
               centerTitle: true,
               elevation: 0,
@@ -47,51 +44,38 @@ class AlmNestApp extends StatelessWidget {
             ),
           ),
 
-          // ==========================================================
-          // DARK THEME
-          // ==========================================================
+          // Dark Theme
           darkTheme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.dark,
-
             colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xff6C3BFF),
               brightness: Brightness.dark,
             ),
-
             scaffoldBackgroundColor: const Color(0xff0F1020),
-
             cardColor: const Color(0xff191A2E),
-
             fontFamily: 'Poppins',
-
             appBarTheme: const AppBarTheme(
               centerTitle: true,
               elevation: 0,
               backgroundColor: Color(0xff0F1020),
               foregroundColor: Colors.white,
             ),
-
             bottomNavigationBarTheme: const BottomNavigationBarThemeData(
               backgroundColor: Color(0xff151629),
               selectedItemColor: Color(0xff8B6CFF),
               unselectedItemColor: Colors.grey,
             ),
-
             inputDecorationTheme: const InputDecorationTheme(
               filled: true,
               fillColor: Color(0xff191A2E),
             ),
           ),
 
-          // ==========================================================
-          // THEME MODE
-          // ==========================================================
+          // Theme Mode
           themeMode: currentThemeMode,
 
-          // ==========================================================
-          // ROUTES
-          // ==========================================================
+          // Routes
           initialRoute: AppRoutes.splash,
           onGenerateRoute: AppRoutes.onGenerateRoute,
         );
