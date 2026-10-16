@@ -39,7 +39,9 @@ class _AIScreenState extends State<AIScreen> {
   bool _isTyping = false;
 
   bool _isLoadingHistory = false;
+
   int _unreadNotificationCount = 0;
+
   bool _isLoadingUnreadCount = false;
 
   String _currentChatTitle = 'New Chat';
@@ -59,6 +61,7 @@ class _AIScreenState extends State<AIScreen> {
     super.initState();
 
     _loadRecentConversations();
+
     _loadUnreadNotificationCount();
   }
 
@@ -71,20 +74,25 @@ class _AIScreenState extends State<AIScreen> {
 
     try {
       final token = await _getAccessToken();
+
       if (token == null || token.trim().isEmpty) return;
 
       final result = await _apiClient.getUnreadNotificationCount(
         accessToken: token,
       );
+
       _checkResponse(result, 'Unable to load notification count.');
 
       final data = result['data'];
+
       final rawCount = data is Map
           ? (data['unreadCount'] ?? data['unread_count'] ?? data['count'])
           : null;
+
       final count = int.tryParse(rawCount?.toString() ?? '') ?? 0;
 
       if (!mounted) return;
+
       setState(() => _unreadNotificationCount = count);
     } catch (e) {
       debugPrint('Unable to load unread notification count: $e');
@@ -242,7 +250,17 @@ class _AIScreenState extends State<AIScreen> {
 
       if (token == null || token.trim().isEmpty) return;
 
+      final stopwatch = Stopwatch()..start();
+
+      debugPrint('RECENT HISTORY: API request started');
+
       final result = await _apiClient.getConversations(accessToken: token);
+
+      stopwatch.stop();
+
+      debugPrint(
+        'RECENT HISTORY: API completed in ${stopwatch.elapsedMilliseconds} ms',
+      );
 
       _checkResponse(result, 'Unable to load recent conversations.');
 
