@@ -50,6 +50,28 @@ class _AIScreenState extends State<AIScreen> {
 
   int _chatSessionId = 0;
 
+  // Guided AI goal creation state. This reuses the existing chat UI.
+
+  bool _goalInterviewActive = false;
+
+  bool _isSavingGoal = false;
+
+  String _goalDraftTitle = '';
+
+  int _goalInterviewStep = 0;
+
+  final List<String> _goalInterviewAnswers = [];
+
+  final List<String> _goalInterviewQuestions = const [
+    'What is your current skill level in this area: beginner, intermediate, or advanced?',
+
+    'What experience do you already have? Mention tools, topics, or projects you have tried.',
+
+    'How much time can you study each day or week?',
+
+    'What is your target timeline, and what do you want to achieve at the end?',
+  ];
+
   String get _displayName {
     final name = widget.userName.trim();
 
@@ -105,6 +127,18 @@ class _AIScreenState extends State<AIScreen> {
     if (text.trim().isEmpty || _isTyping) return;
 
     final cleanText = text.trim();
+
+    if (_goalInterviewActive) {
+      await _handleGoalInterviewAnswer(cleanText);
+
+      return;
+    }
+
+    if (_looksLikeGoalRequest(cleanText)) {
+      _startGoalInterview(cleanText);
+
+      return;
+    }
 
     final currentSession = _chatSessionId;
 
@@ -201,6 +235,457 @@ class _AIScreenState extends State<AIScreen> {
           duration: const Duration(seconds: 3),
         ),
       );
+    }
+  }
+
+  bool _looksLikeGoalRequest(String text) {
+    final value = text.toLowerCase();
+
+    const phrases = [
+      'my goal',
+
+      'create a goal',
+
+      'create goal',
+
+      'set a goal',
+
+      'goal is',
+
+      'roadmap for',
+
+      'learning roadmap',
+
+      'i want to become',
+
+      'i want to learn',
+
+      'want to become',
+
+      'want to learn',
+
+      'help me become',
+
+      'career goal',
+
+      'ஆகணும்',
+
+      'ஆக வேண்டும்',
+
+      'கற்க வேண்டும்',
+
+      'கற்றுக்கொள்ள',
+    ];
+
+    return phrases.any(value.contains);
+  }
+
+  String _extractGoalTitle(String request) {
+    var title = request.trim();
+
+    final patterns = <RegExp>[
+      RegExp(
+        r"^(?:i want to become|i want to learn|want to become|want to learn|help me become)\s+",
+
+        caseSensitive: false,
+      ),
+
+      RegExp(
+        r"^(?:my goal is|my goal|create a goal for|create goal for|goal is|roadmap for)\s*",
+
+        caseSensitive: false,
+      ),
+    ];
+
+    for (final pattern in patterns) {
+      title = title.replaceFirst(pattern, '');
+    }
+
+    title = title.replaceAll(RegExp(r'[.!?]+$'), '').trim();
+
+    if (title.length > 70) title = title.substring(0, 70).trim();
+
+    if (title.isEmpty) title = request.trim();
+
+    return title[0].toUpperCase() + title.substring(1);
+  }
+
+  void _startGoalInterview(String request) {
+    FocusScope.of(context).unfocus();
+
+    _goalDraftTitle = _extractGoalTitle(request);
+
+    _goalInterviewStep = 0;
+
+    _goalInterviewAnswers.clear();
+
+    _goalInterviewActive = true;
+
+    _currentChatTitle = 'Goal: $_goalDraftTitle';
+
+    setState(() {
+      _messages.add({
+        'message': request,
+
+        'isUser': true,
+
+        'time': _currentTime(),
+      });
+
+      _messages.add({
+        'message':
+            'Let’s build your "$_goalDraftTitle" goal. I’ll ask four quick questions so the roadmap matches your current skills.\n\nQuestion 1/4\n${_goalInterviewQuestions[0]}',
+
+        'isUser': false,
+
+        'time': _currentTime(),
+      });
+    });
+  }
+
+  Future<void> _handleGoalInterviewAnswer(String answer) async {
+    if (_isTyping || _isSavingGoal) return;
+
+    final currentSession = _chatSessionId;
+
+    setState(() {
+      _messages.add({
+        'message': answer,
+
+        'isUser': true,
+
+        'time': _currentTime(),
+      });
+
+      _isTyping = true;
+    });
+
+    _goalInterviewAnswers.add(answer);
+
+    if (_goalInterviewStep < _goalInterviewQuestions.length - 1) {
+      _goalInterviewStep++;
+
+      if (!mounted || currentSession != _chatSessionId) return;
+
+      setState(() {
+        _messages.add({
+          'message':
+              'Question ${_goalInterviewStep + 1}/${_goalInterviewQuestions.length}\n${_goalInterviewQuestions[_goalInterviewStep]}',
+
+          'isUser': false,
+
+          'time': _currentTime(),
+        });
+
+        _isTyping = false;
+      });
+
+      return;
+    }
+
+    await _createAnalyzedGoal(currentSession);
+  }
+
+  DateTime _calculateGoalDeadline(String timeline, DateTime createdAt) {
+    final value = timeline.toLowerCase();
+
+    // Accept numeric durations such as 7 days, 2 weeks, 1 month, or 1 year.
+    final match = RegExp(
+      r'\b(\d+)\s*(days?|weeks?|months?|years?)\b',
+      caseSensitive: false,
+    ).firstMatch(value);
+
+    if (match == null) {
+      // Avoid inventing a long 90-day deadline when the answer does not
+      // contain a recognizable duration. Use one month as a safe fallback.
+      return _addCalendarMonths(createdAt, 1);
+    }
+
+    final amount = int.tryParse(match.group(1) ?? '') ?? 1;
+    final unit = (match.group(2) ?? 'month').toLowerCase();
+    final count = amount < 1 ? 1 : amount;
+
+    if (unit.startsWith('day')) {
+      return DateTime(createdAt.year, createdAt.month, createdAt.day + count);
+    }
+    if (unit.startsWith('week')) {
+      return DateTime(
+        createdAt.year,
+        createdAt.month,
+        createdAt.day + count * 7,
+      );
+    }
+    if (unit.startsWith('year')) {
+      return _addCalendarMonths(createdAt, count * 12);
+    }
+    return _addCalendarMonths(createdAt, count);
+  }
+
+  DateTime _addCalendarMonths(DateTime date, int monthsToAdd) {
+    final targetMonthIndex = date.month - 1 + monthsToAdd;
+    final targetYear = date.year + targetMonthIndex ~/ 12;
+    final targetMonth = targetMonthIndex % 12 + 1;
+    final lastDayOfTargetMonth = DateTime(targetYear, targetMonth + 1, 0).day;
+    final targetDay = date.day > lastDayOfTargetMonth
+        ? lastDayOfTargetMonth
+        : date.day;
+    return DateTime(targetYear, targetMonth, targetDay);
+  }
+
+  Future<void> _createAnalyzedGoal(int currentSession) async {
+    _isSavingGoal = true;
+
+    try {
+      final token = await _getAccessToken();
+
+      if (token == null || token.trim().isEmpty) {
+        throw Exception('Login session expired. Please login again.');
+      }
+
+      if (!mounted || currentSession != _chatSessionId) return;
+
+      final answers = StringBuffer()
+        ..writeln('Goal: $_goalDraftTitle')
+        ..writeln('Learner assessment from AI chat:')
+        ..writeln('Current skill level: ${_goalInterviewAnswers[0]}')
+        ..writeln('Existing experience: ${_goalInterviewAnswers[1]}')
+        ..writeln('Available study time: ${_goalInterviewAnswers[2]}')
+        ..writeln(
+          'Target timeline and expected outcome: ${_goalInterviewAnswers[3]}',
+        );
+
+      // Use the timeline the learner entered in question 4 instead of a
+      // fixed 90-day deadline. For example, "1 month" means one calendar
+      // month from the date the goal is created.
+      final timeline = _goalInterviewAnswers[3];
+      final deadline = _calculateGoalDeadline(timeline, DateTime.now());
+      final deadlineString =
+          '${deadline.year.toString().padLeft(4, '0')}-'
+          '${deadline.month.toString().padLeft(2, '0')}-'
+          '${deadline.day.toString().padLeft(2, '0')}';
+
+      final createResult = await _apiClient.createGoal(
+        accessToken: token,
+
+        title: _goalDraftTitle,
+
+        description: answers.toString().trim(),
+
+        category: 'Learning',
+
+        priority: 'high',
+
+        deadline: deadlineString,
+      );
+
+      _checkResponse(createResult, 'Unable to save the goal.');
+
+      final created = createResult['data'];
+
+      if (created is! Map) {
+        throw Exception(
+          'Goal was saved but the backend did not return goal details.',
+        );
+      }
+
+      final goal = Map<String, dynamic>.from(created);
+
+      final goalId = goal['id']?.toString();
+
+      if (goalId == null || goalId.isEmpty) {
+        throw Exception('Goal was saved but the goal ID was missing.');
+      }
+
+      // Prevent a second goal from being created if a later analysis call fails.
+
+      _goalInterviewActive = false;
+
+      Map<String, dynamic>? ticketResult;
+
+      Map<String, dynamic> analysis = <String, dynamic>{};
+
+      try {
+        // This existing endpoint also runs and persists GoalAnalyzer analysis.
+
+        final result = await _apiClient.generateGoalTickets(
+          goalId: goalId,
+
+          accessToken: token,
+        );
+
+        _checkResponse(result, 'Roadmap task generation failed.');
+
+        final raw = result['data'];
+
+        if (raw is Map) ticketResult = Map<String, dynamic>.from(raw);
+
+        final savedAnalysisResult = await _apiClient.getGoalAnalysis(
+          goalId: goalId,
+
+          accessToken: token,
+        );
+
+        _checkResponse(
+          savedAnalysisResult,
+
+          'Goal saved, but analysis could not be loaded.',
+        );
+
+        final savedAnalysis = savedAnalysisResult['data'];
+
+        if (savedAnalysis is Map) {
+          analysis = Map<String, dynamic>.from(savedAnalysis);
+        }
+      } catch (ticketError) {
+        debugPrint('GOAL TICKET GENERATION ERROR: $ticketError');
+
+        // If ticket generation failed before analysis was saved, use the existing
+
+        // analyze endpoint as a fallback and still show the analysis to the user.
+
+        final analysisResult = await _apiClient.analyzeGoal(
+          goalId: goalId,
+
+          accessToken: token,
+        );
+
+        _checkResponse(analysisResult, 'Goal saved, but AI analysis failed.');
+
+        final analysisData = analysisResult['data'];
+
+        if (analysisData is Map) {
+          analysis = Map<String, dynamic>.from(analysisData);
+        }
+      }
+
+      final topicsRaw = analysis['topics'];
+
+      final topics = topicsRaw is List ? topicsRaw : const [];
+
+      final sequenceRaw = analysis['learning_sequence'];
+
+      final sequence = sequenceRaw is List ? sequenceRaw : const [];
+
+      final gapsRaw = analysis['skill_gaps'];
+
+      final gaps = gapsRaw is List ? gapsRaw : const [];
+
+      final roadmap = StringBuffer()
+        ..writeln('🎯 Goal saved: $_goalDraftTitle')
+        ..writeln()
+        ..writeln('🧠 **Your AI assessment**')
+        ..writeln(
+          analysis['summary']?.toString() ?? 'Your goal analysis is ready.',
+        )
+        ..writeln(
+          'Current level: ${analysis['learner_level'] ?? _goalInterviewAnswers[0]}',
+        )
+        ..writeln(
+          'Recommended difficulty: ${analysis['recommended_difficulty'] ?? 'Personalized'}',
+        );
+
+      if (gaps.isNotEmpty) {
+        roadmap
+          ..writeln()
+          ..writeln('**Skill gaps to work on**');
+
+        for (final gap in gaps) {
+          roadmap.writeln('• $gap');
+        }
+      }
+
+      if (topics.isNotEmpty) {
+        roadmap
+          ..writeln()
+          ..writeln('**Recommended topics**');
+
+        for (final item in topics) {
+          if (item is Map) {
+            roadmap.writeln(
+              '• ${item['title'] ?? 'Topic'} (${item['priority'] ?? 'medium'} priority)',
+            );
+
+            final reason = item['reason']?.toString();
+
+            if (reason != null && reason.isNotEmpty) {
+              roadmap.writeln('  $reason');
+            }
+          } else {
+            roadmap.writeln('• $item');
+          }
+        }
+      }
+
+      if (sequence.isNotEmpty) {
+        roadmap
+          ..writeln()
+          ..writeln('**Learning sequence**');
+
+        for (var i = 0; i < sequence.length; i++) {
+          roadmap.writeln('${i + 1}. ${sequence[i]}');
+        }
+      }
+
+      if (ticketResult != null) {
+        final tasks = ticketResult['tasks'] ?? ticketResult['tickets'];
+
+        final count = tasks is List ? tasks.length : null;
+
+        if (count != null) {
+          roadmap
+            ..writeln()
+            ..writeln('✅ $count roadmap tasks generated and saved.');
+        } else {
+          roadmap
+            ..writeln()
+            ..writeln('✅ Roadmap task generation completed.');
+        }
+      } else {
+        roadmap
+          ..writeln()
+          ..writeln(
+            'Your goal and analysis are saved. You can generate tasks from the goal page if needed.',
+          );
+      }
+
+      roadmap
+        ..writeln()
+        ..writeln('The goal is now available in your Goals page.');
+
+      if (!mounted || currentSession != _chatSessionId) return;
+
+      setState(() {
+        _messages.add({
+          'message': roadmap.toString().trim(),
+
+          'isUser': false,
+
+          'time': _currentTime(),
+        });
+
+        _goalInterviewActive = false;
+
+        _isTyping = false;
+      });
+
+      await _loadRecentConversations(showError: false);
+    } catch (e) {
+      if (!mounted || currentSession != _chatSessionId) return;
+
+      setState(() {
+        _messages.add({
+          'message':
+              'I collected your answers, but could not finish the goal analysis/roadmap. ${_friendlyError(e)}\n\nIf the goal was saved before the error, it may already appear in your Goals page. Check the goal list before trying to create it again.',
+
+          'isUser': false,
+
+          'time': _currentTime(),
+        });
+
+        _isTyping = false;
+      });
+    } finally {
+      _isSavingGoal = false;
     }
   }
 
@@ -333,6 +818,12 @@ class _AIScreenState extends State<AIScreen> {
       _conversationId = id;
 
       _currentChatTitle = conversation['title']?.toString() ?? 'New Chat';
+
+      _goalInterviewActive = false;
+
+      _goalInterviewStep = 0;
+
+      _goalInterviewAnswers.clear();
     });
 
     try {
@@ -462,6 +953,14 @@ class _AIScreenState extends State<AIScreen> {
       _conversationId = null;
 
       _currentChatTitle = 'New Chat';
+
+      _goalInterviewActive = false;
+
+      _goalInterviewStep = 0;
+
+      _goalInterviewAnswers.clear();
+
+      _isSavingGoal = false;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(

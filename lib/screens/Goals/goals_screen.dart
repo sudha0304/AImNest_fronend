@@ -23,128 +23,103 @@ class _LearningScreenState extends State<LearningScreen> {
 
   final List<String> _tabs = ['All', 'In Progress', 'Not Started', 'Completed'];
 
-  final List<Map<String, dynamic>> _goals = [
-    {
-      'id': 'goal_1',
-      'title': 'Linux Administrator',
-      'description': 'Learn and master Linux system administration skills.',
-      'category': 'Linux',
-      'priority': 'High',
-      'deadline': '31 Dec 2026',
-      'completed': false,
-      'tasks': <Map<String, dynamic>>[
-        {'title': 'Linux Fundamentals', 'completed': true},
-        {'title': 'File Permissions', 'completed': true},
-        {'title': 'Users and Groups', 'completed': true},
-        {'title': 'Process Management', 'completed': false},
-        {'title': 'Linux Networking', 'completed': false},
-      ],
-      'milestones': <Map<String, dynamic>>[
-        {'title': 'Linux Fundamentals', 'completed': true},
-        {'title': 'File Administration', 'completed': true},
-        {'title': 'System Administration', 'completed': false},
-      ],
-    },
-    {
-      'id': 'goal_2',
-      'title': 'Cloud Engineer',
-      'description': 'Learn cloud platforms and core infrastructure services.',
-      'category': 'Cloud',
-      'priority': 'Medium',
-      'deadline': '31 Jan 2027',
-      'completed': false,
-      'tasks': <Map<String, dynamic>>[
-        {'title': 'Cloud Fundamentals', 'completed': true},
-        {'title': 'AWS Core Services', 'completed': false},
-        {'title': 'IAM and Security', 'completed': false},
-        {'title': 'Networking', 'completed': false},
-        {'title': 'Cloud Projects', 'completed': false},
-      ],
-      'milestones': <Map<String, dynamic>>[
-        {'title': 'Cloud Fundamentals', 'completed': true},
-        {'title': 'Core Services', 'completed': false},
-      ],
-    },
-    {
-      'id': 'goal_3',
-      'title': 'Kubernetes Specialist',
-      'description': 'Understand and manage Kubernetes clusters in production.',
-      'category': 'Kubernetes',
-      'priority': 'High',
-      'deadline': '28 Feb 2027',
-      'completed': false,
-      'tasks': <Map<String, dynamic>>[
-        {'title': 'Kubernetes Architecture', 'completed': true},
-        {'title': 'Pods and Workloads', 'completed': true},
-        {'title': 'Services and Networking', 'completed': false},
-        {'title': 'Storage', 'completed': false},
-        {'title': 'Troubleshooting', 'completed': false},
-      ],
-      'milestones': <Map<String, dynamic>>[
-        {'title': 'Fundamentals', 'completed': true},
-        {'title': 'Networking', 'completed': false},
-      ],
-    },
-    {
-      'id': 'goal_4',
-      'title': 'DevOps Engineer',
-      'description': 'Learn CI/CD, automation and infrastructure as code.',
-      'category': 'DevOps',
-      'priority': 'High',
-      'deadline': '31 Mar 2027',
-      'completed': false,
-      'tasks': <Map<String, dynamic>>[
-        {'title': 'Git and GitHub', 'completed': false},
-        {'title': 'CI/CD', 'completed': false},
-        {'title': 'Docker', 'completed': false},
-        {'title': 'Terraform', 'completed': false},
-        {'title': 'Monitoring', 'completed': false},
-      ],
-      'milestones': <Map<String, dynamic>>[
-        {'title': 'Source Control', 'completed': false},
-        {'title': 'CI/CD', 'completed': false},
-      ],
-    },
-    {
-      'id': 'goal_5',
-      'title': 'System Security',
-      'description': 'Learn system hardening, security and monitoring.',
-      'category': 'Security',
-      'priority': 'Medium',
-      'deadline': '30 Apr 2027',
-      'completed': false,
-      'tasks': <Map<String, dynamic>>[
-        {'title': 'System Hardening', 'completed': true},
-        {'title': 'Security Policies', 'completed': true},
-        {'title': 'Monitoring', 'completed': true},
-        {'title': 'Incident Response', 'completed': false},
-      ],
-      'milestones': <Map<String, dynamic>>[
-        {'title': 'Hardening', 'completed': true},
-        {'title': 'Monitoring', 'completed': true},
-      ],
-    },
-    {
-      'id': 'goal_6',
-      'title': 'Infrastructure Engineer',
-      'description': 'Learn servers, storage, networking and monitoring.',
-      'category': 'Infrastructure',
-      'priority': 'Medium',
-      'deadline': '31 May 2027',
-      'completed': false,
-      'tasks': <Map<String, dynamic>>[
-        {'title': 'Server Management', 'completed': true},
-        {'title': 'Storage', 'completed': false},
-        {'title': 'Networking', 'completed': false},
-        {'title': 'Monitoring', 'completed': false},
-        {'title': 'Backup and Recovery', 'completed': false},
-      ],
-      'milestones': <Map<String, dynamic>>[
-        {'title': 'Servers', 'completed': true},
-        {'title': 'Infrastructure', 'completed': false},
-      ],
-    },
-  ];
+  final GoalService _goalService = GoalService();
+  final List<Map<String, dynamic>> _goals = [];
+  bool _isLoadingGoals = false;
+  String? _goalsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGoals();
+  }
+
+  Future<void> _loadGoals() async {
+    final token = widget.accessToken?.trim();
+    if (token == null || token.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingGoals = false;
+        _goalsError = 'Access token unavailable. Please sign in again.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoadingGoals = true;
+      _goalsError = null;
+    });
+
+    try {
+      final result = await _goalService.getGoals(accessToken: token);
+      final mappedGoals = result.map(_mapGoalFromApi).toList();
+      if (!mounted) return;
+      setState(() {
+        _goals
+          ..clear()
+          ..addAll(mappedGoals);
+        _isLoadingGoals = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingGoals = false;
+        _goalsError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Map<String, dynamic> _mapGoalFromApi(Map<String, dynamic> data) {
+    final rawDeadline = data['deadline']?.toString() ?? '';
+    String displayDeadline = rawDeadline;
+    final parsedDeadline = DateTime.tryParse(rawDeadline);
+    if (parsedDeadline != null) {
+      displayDeadline = _formatDate(parsedDeadline);
+    }
+
+    return <String, dynamic>{
+      'id': data['id']?.toString() ?? '',
+      'title': data['title']?.toString() ?? 'Untitled goal',
+      'description': data['description']?.toString() ?? '',
+      'category': data['category']?.toString() ?? 'General',
+      'priority': data['priority']?.toString() ?? 'Medium',
+      'deadline': displayDeadline,
+      'deadlineApi': rawDeadline,
+      'status': data['status']?.toString() ?? 'active',
+      'progress': (data['progress'] as num?)?.toInt() ?? 0,
+      'completed': data['completed'] == true,
+      'tasks': <Map<String, dynamic>>[],
+      'milestones': <Map<String, dynamic>>[],
+    };
+  }
+
+  String _apiDate(DateTime date) {
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
+  }
+
+  Future<void> _deleteGoalFromApi(Map<String, dynamic> goal) async {
+    final token = widget.accessToken?.trim();
+    final goalId = goal['id']?.toString() ?? '';
+    if (token == null || token.isEmpty || goalId.isEmpty) {
+      _showMessage('Cannot delete goal: token or goal ID is missing.');
+      return;
+    }
+
+    try {
+      await _goalService.deleteGoal(goalId: goalId, accessToken: token);
+      if (!mounted) return;
+      setState(() => _goals.removeWhere((item) => item['id'] == goalId));
+      _showMessage('Goal deleted successfully.');
+    } catch (e) {
+      _showMessage(
+        'Delete failed: ${e.toString().replaceFirst('Exception: ', '')}',
+      );
+      rethrow;
+    }
+  }
 
   @override
   void dispose() {
@@ -196,8 +171,8 @@ class _LearningScreenState extends State<LearningScreen> {
                     icon: Icon(Icons.search_rounded, color: text, size: 27),
                   ),
                   IconButton(
-                    onPressed: () {},
-                    icon: Icon(Icons.tune_rounded, color: text, size: 25),
+                    onPressed: _loadGoals,
+                    icon: Icon(Icons.refresh_rounded, color: text, size: 25),
                   ),
                   const SizedBox(width: 2),
                   FloatingActionButton.small(
@@ -329,10 +304,35 @@ class _LearningScreenState extends State<LearningScreen> {
               ),
             ),
             Expanded(
-              child: goals.isEmpty
+              child: _isLoadingGoals
+                  ? const Center(child: CircularProgressIndicator())
+                  : _goalsError != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _goalsError!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: secondary),
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton.icon(
+                              onPressed: _loadGoals,
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : goals.isEmpty
                   ? Center(
                       child: Text(
-                        'No goals found',
+                        'No goals found. Tap + to create your first goal.',
+                        textAlign: TextAlign.center,
                         style: TextStyle(color: secondary),
                       ),
                     )
@@ -552,7 +552,8 @@ class _LearningScreenState extends State<LearningScreen> {
     final tasks = List<Map<String, dynamic>>.from(goal['tasks'] as List);
 
     if (tasks.isEmpty) {
-      return 0.0;
+      final backendProgress = (goal['progress'] as num?)?.toInt() ?? 0;
+      return (backendProgress.clamp(0, 100)) / 100.0;
     }
 
     final int completed = tasks
@@ -844,45 +845,54 @@ class _LearningScreenState extends State<LearningScreen> {
                 ),
 
                 ElevatedButton(
-                  onPressed: () {
-                    final String name = nameController.text.trim();
+                  onPressed: () async {
+                    final name = nameController.text.trim();
+                    final description = descriptionController.text.trim();
+                    final token = widget.accessToken?.trim();
 
                     if (name.isEmpty) {
                       _showMessage('Please enter a goal name.');
                       return;
                     }
+                    if (description.isEmpty) {
+                      _showMessage('Please enter a description.');
+                      return;
+                    }
+                    if (targetDate == null) {
+                      _showMessage('Please select a target date.');
+                      return;
+                    }
+                    if (token == null || token.isEmpty) {
+                      _showMessage(
+                        'Access token unavailable. Please sign in again.',
+                      );
+                      return;
+                    }
 
-                    final String deadline = targetDate == null
-                        ? 'Not set'
-                        : _formatDate(targetDate!);
+                    try {
+                      final created = await _goalService.createGoal(
+                        accessToken: token,
+                        title: name,
+                        description: description,
+                        category: category,
+                        priority: priority,
+                        deadline: _apiDate(targetDate!),
+                        status: 'active',
+                        progress: 0,
+                        completed: false,
+                      );
 
-                    setState(() {
-                      _goals.insert(0, {
-                        'id': DateTime.now().millisecondsSinceEpoch.toString(),
-
-                        'title': name,
-
-                        'description': descriptionController.text.trim().isEmpty
-                            ? 'New goal'
-                            : descriptionController.text.trim(),
-
-                        'category': category,
-
-                        'priority': priority,
-
-                        'deadline': deadline,
-
-                        'completed': false,
-
-                        'tasks': <Map<String, dynamic>>[],
-
-                        'milestones': <Map<String, dynamic>>[],
-                      });
-                    });
-
-                    Navigator.pop(dialogContext);
-
-                    _showMessage('Goal created successfully 🎯');
+                      if (!mounted || !dialogContext.mounted) return;
+                      final mapped = _mapGoalFromApi(created);
+                      setState(() => _goals.insert(0, mapped));
+                      Navigator.pop(dialogContext);
+                      _showMessage('Goal created successfully 🎯');
+                    } catch (e) {
+                      if (!mounted) return;
+                      _showMessage(
+                        'Create failed: ${e.toString().replaceFirst('Exception: ', '')}',
+                      );
+                    }
                   },
 
                   style: ElevatedButton.styleFrom(
@@ -947,14 +957,10 @@ class _LearningScreenState extends State<LearningScreen> {
             setState(() {});
           },
 
-          onDelete: () {
-            setState(() {
-              _goals.removeWhere((item) => item['id'] == goal['id']);
-            });
-
+          onDelete: () async {
+            await _deleteGoalFromApi(goal);
+            if (!mounted || !sheetContext.mounted) return;
             Navigator.pop(sheetContext);
-
-            _showMessage('Goal deleted.');
           },
         );
       },
@@ -1022,7 +1028,7 @@ class _GoalDetailsSheet extends StatefulWidget {
 
   final VoidCallback onChanged;
 
-  final VoidCallback onDelete;
+  final Future<void> Function() onDelete;
 
   const _GoalDetailsSheet({
     required this.goal,
@@ -1092,7 +1098,8 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
     }
 
     if (_tasks.isEmpty) {
-      return 0.0;
+      final backendProgress = (widget.goal['progress'] as num?)?.toInt() ?? 0;
+      return backendProgress.clamp(0, 100) / 100.0;
     }
 
     final int completed = _tasks
@@ -1526,60 +1533,6 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
             ),
           ],
         ),
-
-        const SizedBox(height: 18),
-
-        // ------------------------------------------------------
-        // COMPLETE
-        // ------------------------------------------------------
-        if (widget.goal['completed'] != true)
-          SizedBox(
-            width: double.infinity,
-
-            child: ElevatedButton.icon(
-              onPressed: _completeGoal,
-
-              icon: const Icon(Icons.check_circle_outline_rounded),
-
-              label: const Text('Mark Goal Completed'),
-
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
-
-                foregroundColor: Colors.white,
-
-                padding: const EdgeInsets.symmetric(vertical: 14),
-
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            ),
-          )
-        else
-          Container(
-            width: double.infinity,
-
-            padding: const EdgeInsets.symmetric(vertical: 14),
-
-            decoration: BoxDecoration(
-              color: greenColor.withValues(alpha: .10),
-
-              borderRadius: BorderRadius.circular(14),
-            ),
-
-            child: const Center(
-              child: Text(
-                'Goal Completed ✓',
-
-                style: TextStyle(
-                  color: greenColor,
-
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -2479,36 +2432,6 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
   }
 
   // ============================================================
-  // COMPLETE GOAL
-  // ============================================================
-
-  void _completeGoal() {
-    setState(() {
-      widget.goal['completed'] = true;
-
-      for (final task in _tasks) {
-        task['completed'] = true;
-      }
-
-      for (final milestone in _milestones) {
-        milestone['completed'] = true;
-      }
-    });
-
-    widget.onChanged();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Goal completed successfully 🎉'),
-
-        backgroundColor: greenColor,
-
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  // ============================================================
   // DELETE CONFIRMATION
   // ============================================================
 
@@ -2536,10 +2459,13 @@ class _GoalDetailsSheetState extends State<_GoalDetailsSheet> {
             ),
 
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.pop(dialogContext);
-
-                widget.onDelete();
+                try {
+                  await widget.onDelete();
+                } catch (_) {
+                  // The parent shows the API error message.
+                }
               },
 
               style: ElevatedButton.styleFrom(
