@@ -16,11 +16,45 @@ class _TicketsScreenState extends State<TicketsScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   String _selectedStatus = 'All';
+  List<LearningTicket> _tickets = [];
+  bool _isLoading = true;
+  String? _loadError;
 
   @override
   void initState() {
     super.initState();
     _searchController.addListener(_refresh);
+    _loadTickets();
+  }
+
+  Future<void> _loadTickets({bool forceRefresh = true}) async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
+    }
+
+    try {
+      final tickets = await _ticketService.getAllTickets(
+        forceRefresh: forceRefresh,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _tickets = tickets;
+        _isLoading = false;
+        _loadError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _loadError = error.toString().replaceFirst('Exception: ', '');
+      });
+    }
   }
 
   @override
@@ -36,16 +70,17 @@ class _TicketsScreenState extends State<TicketsScreen> {
     }
   }
 
-  List<LearningTicket> get _allTickets => _ticketService.getAllTickets();
+  List<LearningTicket> get _allTickets => _tickets;
 
   List<LearningTicket> get _filteredTickets {
     final String query = _searchController.text.trim().toLowerCase();
 
     return _allTickets.where((ticket) {
-      final bool statusMatches = _selectedStatus == 'All' ||
-          _statusFor(ticket) == _selectedStatus;
+      final bool statusMatches =
+          _selectedStatus == 'All' || _statusFor(ticket) == _selectedStatus;
 
-      final bool searchMatches = query.isEmpty ||
+      final bool searchMatches =
+          query.isEmpty ||
           ticket.id.toLowerCase().contains(query) ||
           ticket.title.toLowerCase().contains(query) ||
           ticket.category.toLowerCase().contains(query) ||
@@ -61,7 +96,11 @@ class _TicketsScreenState extends State<TicketsScreen> {
       return 'Done';
     }
 
-    if (ticket.completedTasks > 0) {
+    final normalizedStatus = ticket.status.trim().toLowerCase();
+
+    if (normalizedStatus == 'in_progress' ||
+        normalizedStatus == 'in progress' ||
+        ticket.progressPercentage > 0) {
       return 'In Progress';
     }
 
@@ -90,12 +129,25 @@ class _TicketsScreenState extends State<TicketsScreen> {
             _buildStatusTabs(theme, isDark),
             _buildSearch(theme, isDark),
             Expanded(
-              child: _filteredTickets.isEmpty
-                  ? _buildEmptyState(theme, isDark)
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _loadError != null
+                  ? _buildErrorState(theme)
+                  : _filteredTickets.isEmpty
+                  ? RefreshIndicator(
+                      onRefresh: () => _loadTickets(forceRefresh: true),
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: 360,
+                            child: _buildEmptyState(theme, isDark),
+                          ),
+                        ],
+                      ),
+                    )
                   : RefreshIndicator(
-                      onRefresh: () async {
-                        setState(() {});
-                      },
+                      onRefresh: () => _loadTickets(forceRefresh: true),
                       child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
@@ -178,12 +230,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
   }
 
   Widget _buildStatusTabs(ThemeData theme, bool isDark) {
-    const List<String> statuses = [
-      'All',
-      'To Do',
-      'In Progress',
-      'Done',
-    ];
+    const List<String> statuses = ['All', 'To Do', 'In Progress', 'Done'];
 
     return SizedBox(
       height: 54,
@@ -206,9 +253,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 15),
               decoration: BoxDecoration(
-                color: selected
-                    ? theme.colorScheme.primary
-                    : theme.cardColor,
+                color: selected ? theme.colorScheme.primary : theme.cardColor,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: selected
@@ -300,11 +345,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
     );
   }
 
-  Widget _buildTicketRow(
-    ThemeData theme,
-    bool isDark,
-    LearningTicket ticket,
-  ) {
+  Widget _buildTicketRow(ThemeData theme, bool isDark, LearningTicket ticket) {
     final String status = _statusFor(ticket);
     final Color accent = _accentFor(ticket, theme);
     final Color priorityColor = _priorityColor(ticket.priority);
@@ -541,6 +582,44 @@ class _TicketsScreenState extends State<TicketsScreen> {
               'Try a different search or status filter.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(ThemeData theme) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.cloud_off_rounded,
+              size: 54,
+              color: theme.colorScheme.error,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Could not load tickets',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _loadError ?? 'Please check your connection and try again.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: () => _loadTickets(forceRefresh: true),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
             ),
           ],
         ),

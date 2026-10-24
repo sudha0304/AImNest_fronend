@@ -16,6 +16,10 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
   final TicketService _ticketService = TicketService.instance;
 
   LearningTicket? _ticket;
+  bool _isLoading = true;
+  bool _isSaving = false;
+  String? _errorMessage;
+  double _selectedProgress = 0;
 
   @override
   void initState() {
@@ -23,31 +27,105 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
     _loadTicket();
   }
 
-  void _loadTicket() {
-    _ticket = _ticketService.getTicketById(widget.ticketId);
-  }
-
-  void _toggleTask(String taskId) {
-    _ticketService.toggleTask(widget.ticketId, taskId);
+  Future<void> _loadTicket() async {
+    if (!mounted) return;
 
     setState(() {
-      _loadTicket();
+      _isLoading = true;
+      _errorMessage = null;
     });
+
+    try {
+      final ticket = await _ticketService.getTicketById(widget.ticketId);
+
+      if (!mounted) return;
+
+      if (ticket == null) {
+        setState(() {
+          _ticket = null;
+          _isLoading = false;
+          _errorMessage = 'Ticket not found.';
+        });
+        return;
+      }
+
+      setState(() {
+        _ticket = ticket;
+        _selectedProgress = ticket.progressPercentage.toDouble();
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _errorMessage = _friendlyError(error);
+      });
+    }
+  }
+
+  Future<void> _saveProgress(int progress) async {
+    if (_isSaving || _ticket == null) return;
+
+    final previousTicket = _ticket!;
+
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final updatedTicket = await _ticketService.updateTicketProgress(
+        ticketId: widget.ticketId,
+        progress: progress,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _ticket = updatedTicket;
+        _selectedProgress = updatedTicket.progressPercentage.toDouble();
+        _isSaving = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            updatedTicket.isCompleted
+                ? 'Ticket completed successfully!'
+                : 'Progress saved: '
+                      '${updatedTicket.progressPercentage}%',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _ticket = previousTicket;
+        _selectedProgress = previousTicket.progressPercentage.toDouble();
+        _isSaving = false;
+        _errorMessage = _friendlyError(error);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not save progress: ${_friendlyError(error)}'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  String _friendlyError(Object error) {
+    return error.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    if (_ticket == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Tasks')),
-        body: const Center(child: Text('Ticket not found')),
-      );
-    }
-
-    final ticket = _ticket!;
+    final colors = theme.colorScheme;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -56,101 +134,135 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
         backgroundColor: theme.scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         title: const Text(
-          'Learning Tasks',
+          'Learning Progress',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _isLoading || _isSaving ? null : _loadTicket,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _ticket == null
+            ? _buildErrorState(theme, colors)
+            : _buildContent(context, theme, colors, _ticket!),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(ThemeData theme, ColorScheme colors) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildTicketHeader(context, theme, colorScheme, ticket),
-
-                    const SizedBox(height: 18),
-
-                    _buildProgressCard(context, theme, colorScheme, ticket),
-
-                    const SizedBox(height: 22),
-
-                    Text(
-                      'Tasks',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    Text(
-                      'Complete each task to finish this ticket.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.textTheme.bodySmall?.color?.withValues(
-                          alpha: 0.6,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    ...ticket.tasks.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final task = entry.value;
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _buildTaskCard(
-                          context,
-                          theme,
-                          colorScheme,
-                          task,
-                          index,
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
+            Icon(
+              Icons.confirmation_number_outlined,
+              size: 54,
+              color: colors.primary,
             ),
-
-            _buildBottomStatus(context, theme, colorScheme, ticket),
+            const SizedBox(height: 14),
+            Text(
+              _errorMessage ?? 'Unable to load this ticket.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              onPressed: _loadTicket,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildTicketHeader(
+  Widget _buildContent(
     BuildContext context,
     ThemeData theme,
-    ColorScheme colorScheme,
+    ColorScheme colors,
+    LearningTicket ticket,
+  ) {
+    final progress = ticket.progressPercentage;
+    final bool isCompleted = ticket.isCompleted;
+
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              _buildTicketHeader(theme, colors, ticket),
+              const SizedBox(height: 18),
+              _buildProgressCard(theme, colors, ticket),
+              const SizedBox(height: 22),
+              Text(
+                'Update progress',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Choose your current completion percentage. '
+                'Your change will be saved to your account.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.textTheme.bodyMedium?.color?.withValues(
+                    alpha: 0.68,
+                  ),
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 18),
+              _buildProgressEditor(theme, colors, progress),
+              const SizedBox(height: 20),
+              _buildStatusInfo(theme, colors, isCompleted),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 14),
+                _buildInlineError(colors),
+              ],
+            ],
+          ),
+        ),
+        _buildBottomAction(context, theme, colors, ticket),
+      ],
+    );
+  }
+
+  Widget _buildTicketHeader(
+    ThemeData theme,
+    ColorScheme colors,
     LearningTicket ticket,
   ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: colorScheme.primary.withValues(alpha: 0.08),
+        color: colors.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colorScheme.primary.withValues(alpha: 0.12)),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.14)),
       ),
       child: Row(
         children: [
           Container(
-            height: 50,
-            width: 50,
+            height: 52,
+            width: 52,
             decoration: BoxDecoration(
-              color: colorScheme.primary,
+              color: colors.primary,
               borderRadius: BorderRadius.circular(15),
             ),
             child: Icon(
               Icons.confirmation_number_outlined,
-              color: colorScheme.onPrimary,
-              size: 25,
+              color: colors.onPrimary,
+              size: 26,
             ),
           ),
           const SizedBox(width: 13),
@@ -161,19 +273,26 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
                 Text(
                   ticket.category,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.primary,
+                    color: colors.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Text(
                   ticket.title,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
+                if (ticket.difficulty.trim().isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    'Difficulty: ${ticket.difficulty}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
               ],
             ),
           ),
@@ -183,12 +302,12 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
   }
 
   Widget _buildProgressCard(
-    BuildContext context,
     ThemeData theme,
-    ColorScheme colorScheme,
+    ColorScheme colors,
     LearningTicket ticket,
   ) {
     final progress = ticket.progressPercentage;
+    final bool isCompleted = ticket.isCompleted;
 
     return Container(
       width: double.infinity,
@@ -196,14 +315,15 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
       decoration: BoxDecoration(
         color: theme.cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colorScheme.outline.withValues(alpha: 0.12)),
+        border: Border.all(color: colors.outline.withValues(alpha: 0.13)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Text(
-                'Progress',
+                'Current progress',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -212,42 +332,42 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
               Text(
                 '$progress%',
                 style: TextStyle(
-                  color: colorScheme.primary,
-                  fontSize: 22,
+                  color: isCompleted ? Colors.green : colors.primary,
+                  fontSize: 23,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ],
           ),
-
-          const SizedBox(height: 12),
-
+          const SizedBox(height: 13),
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: LinearProgressIndicator(
               value: ticket.progress,
               minHeight: 9,
-              backgroundColor: colorScheme.outline.withValues(alpha: 0.10),
-              valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
+              backgroundColor: colors.outline.withValues(alpha: 0.10),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                isCompleted ? Colors.green : colors.primary,
+              ),
             ),
           ),
-
-          const SizedBox(height: 11),
-
+          const SizedBox(height: 12),
           Row(
             children: [
               Icon(
-                ticket.isCompleted
+                isCompleted
                     ? Icons.check_circle_rounded
-                    : Icons.task_alt_rounded,
-                size: 17,
-                color: ticket.isCompleted ? Colors.green : colorScheme.primary,
+                    : Icons.schedule_rounded,
+                size: 18,
+                color: isCompleted ? Colors.green : colors.primary,
               ),
-              const SizedBox(width: 6),
-              Text(
-                '${ticket.completedTasks}/${ticket.totalTasks} tasks completed',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  isCompleted ? 'Completed' : _statusLabel(ticket.status),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -257,164 +377,140 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
     );
   }
 
-  Widget _buildTaskCard(
-    BuildContext context,
+  Widget _buildProgressEditor(
     ThemeData theme,
-    ColorScheme colorScheme,
-    TicketTask task,
-    int index,
+    ColorScheme colors,
+    int savedProgress,
   ) {
-    final completed = task.isCompleted;
-
-    return Material(
-      color: theme.cardColor,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () {
-          _toggleTask(task.id);
-        },
-        child: Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: completed
-                  ? Colors.green.withValues(alpha: 0.25)
-                  : colorScheme.outline.withValues(alpha: 0.12),
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outline.withValues(alpha: 0.13)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              GestureDetector(
-                onTap: () {
-                  _toggleTask(task.id);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  height: 28,
-                  width: 28,
-                  decoration: BoxDecoration(
-                    color: completed ? Colors.green : Colors.transparent,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: completed
-                          ? Colors.green
-                          : colorScheme.outline.withValues(alpha: 0.4),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: completed
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        )
-                      : null,
+              Text(
+                'Selected progress',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-
-              const SizedBox(width: 13),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'Task ${index + 1}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      task.title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        decoration: completed
-                            ? TextDecoration.lineThrough
-                            : null,
-                        color: completed
-                            ? theme.textTheme.titleSmall?.color?.withValues(
-                                alpha: 0.5,
-                              )
-                            : null,
-                      ),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    Text(
-                      task.description,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        height: 1.4,
-                        color: theme.textTheme.bodySmall?.color?.withValues(
-                          alpha: completed ? 0.4 : 0.65,
-                        ),
-                      ),
-                    ),
-                  ],
+              const Spacer(),
+              Text(
+                '${_selectedProgress.round()}%',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
           ),
-        ),
+          Slider(
+            value: _selectedProgress.clamp(0.0, 100.0).toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 10,
+            label: '${_selectedProgress.round()}%',
+            onChanged: _isSaving
+                ? null
+                : (value) {
+                    setState(() {
+                      _selectedProgress = value;
+                    });
+                  },
+          ),
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [0, 25, 50, 75, 100].map((value) {
+              final selected = _selectedProgress.round() == value;
+
+              return ChoiceChip(
+                label: Text('$value%'),
+                selected: selected,
+                onSelected: _isSaving
+                    ? null
+                    : (_) {
+                        setState(() {
+                          _selectedProgress = value.toDouble();
+                        });
+                      },
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Saved progress: $savedProgress%',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.65),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildBottomStatus(
+  Widget _buildStatusInfo(
+    ThemeData theme,
+    ColorScheme colors,
+    bool isCompleted,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: (isCompleted ? Colors.green : colors.primary).withValues(
+          alpha: 0.08,
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isCompleted ? Icons.verified_rounded : Icons.info_outline_rounded,
+            color: isCompleted ? Colors.green : colors.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              isCompleted
+                  ? 'This ticket is complete. You can adjust '
+                        'the progress if needed.'
+                  : 'Saving 100% will mark this ticket as completed. '
+                        'Saving a value above 0% marks it in progress.',
+              style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInlineError(ColorScheme colors) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.error.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(_errorMessage!, style: TextStyle(color: colors.error)),
+    );
+  }
+
+  Widget _buildBottomAction(
     BuildContext context,
     ThemeData theme,
-    ColorScheme colorScheme,
+    ColorScheme colors,
     LearningTicket ticket,
   ) {
-    if (ticket.isCompleted) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        decoration: BoxDecoration(
-          color: theme.scaffoldBackgroundColor,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 15,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: Container(
-          height: 52,
-          decoration: BoxDecoration(
-            color: Colors.green.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.verified_rounded, color: Colors.green),
-              SizedBox(width: 8),
-              Text(
-                'Ticket Completed 🎉',
-                style: TextStyle(
-                  color: Colors.green,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    final changed = _selectedProgress.round() != ticket.progressPercentage;
 
     return Container(
       width: double.infinity,
@@ -432,32 +528,21 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
       child: SizedBox(
         height: 52,
         child: ElevatedButton.icon(
-          onPressed: () {
-            if (ticket.progressPercentage == 0) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Start by completing your first task.'),
-                ),
-              );
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    '${ticket.progressPercentage}% completed. Keep going!',
-                  ),
-                ),
-              );
-            }
-          },
-          icon: const Icon(Icons.play_arrow_rounded),
-          label: Text(
-            ticket.progressPercentage == 0
-                ? 'Start Learning'
-                : 'Continue Learning',
-          ),
+          onPressed: _isSaving || !changed
+              ? null
+              : () => _saveProgress(_selectedProgress.round()),
+          icon: _isSaving
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.save_rounded),
+          label: Text(_isSaving ? 'Saving...' : 'Save Progress'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: colorScheme.primary,
-            foregroundColor: colorScheme.onPrimary,
+            backgroundColor: colors.primary,
+            foregroundColor: colors.onPrimary,
+            disabledBackgroundColor: colors.primary.withValues(alpha: 0.35),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -466,5 +551,32 @@ class _TicketTasksScreenState extends State<TicketTasksScreen> {
         ),
       ),
     );
+  }
+
+  String _statusLabel(String status) {
+    switch (status.toLowerCase().replaceAll('-', '_').trim()) {
+      case 'in_progress':
+      case 'in progress':
+        return 'In progress';
+      case 'completed':
+        return 'Completed';
+      case 'open':
+      case 'not_started':
+      case 'not started':
+        return 'Not started';
+      default:
+        if (status.trim().isEmpty) return 'Not started';
+
+        return status
+            .replaceAll('_', ' ')
+            .split(' ')
+            .map(
+              (word) => word.isEmpty
+                  ? word
+                  : '${word[0].toUpperCase()}'
+                        '${word.substring(1)}',
+            )
+            .join(' ');
+    }
   }
 }

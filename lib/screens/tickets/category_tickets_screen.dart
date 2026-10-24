@@ -16,11 +16,12 @@ class CategoryTicketsScreen extends StatefulWidget {
 class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
   final TicketService _ticketService = TicketService.instance;
 
-  late List<LearningTicket> _tickets;
-
+  List<LearningTicket> _tickets = [];
   String _selectedFilter = 'All';
+  bool _isLoading = true;
+  String? _loadError;
 
-  final List<String> _filters = [
+  static const List<String> _filters = [
     'All',
     'Not Started',
     'In Progress',
@@ -33,29 +34,59 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
     _loadTickets();
   }
 
-  void _loadTickets() {
-    _tickets = _ticketService.getTicketsByCategory(widget.category);
+  Future<void> _loadTickets({bool forceRefresh = true}) async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+
+    try {
+      final tickets = await _ticketService.getTicketsByCategory(
+        widget.category,
+      );
+      if (!mounted) return;
+
+      setState(() {
+        _tickets = tickets;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = _friendlyError(error);
+        _isLoading = false;
+      });
+    }
+  }
+
+  String _friendlyError(Object error) {
+    final message = error.toString().replaceFirst('Exception: ', '').trim();
+    return message.isEmpty
+        ? 'Unable to load tickets. Please try again.'
+        : message;
   }
 
   List<LearningTicket> get _filteredTickets {
     switch (_selectedFilter) {
       case 'Not Started':
         return _tickets
-            .where((ticket) => ticket.progressPercentage == 0)
+            .where(
+              (ticket) => !ticket.isCompleted && ticket.progressPercentage == 0,
+            )
             .toList();
-
       case 'In Progress':
         return _tickets
             .where(
               (ticket) =>
+                  !ticket.isCompleted &&
                   ticket.progressPercentage > 0 &&
                   ticket.progressPercentage < 100,
             )
             .toList();
-
       case 'Completed':
         return _tickets.where((ticket) => ticket.isCompleted).toList();
-
       case 'All':
       default:
         return _tickets;
@@ -77,48 +108,109 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
           widget.category,
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh tickets',
+            onPressed: _isLoading ? null : () => _loadTickets(),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          setState(() {
-            _loadTickets();
-          });
-
-          await Future.delayed(const Duration(milliseconds: 300));
-        },
+        onRefresh: _loadTickets,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(
-              child: _buildHeader(context, theme, colorScheme),
-            ),
-            SliverToBoxAdapter(
-              child: _buildFilterBar(context, theme, colorScheme),
-            ),
-            if (_filteredTickets.isEmpty)
+            if (_isLoading && _tickets.isEmpty)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_loadError != null && _tickets.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: _buildEmptyState(context, theme, colorScheme),
+                child: _buildErrorState(context, theme, colorScheme),
               )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final ticket = _filteredTickets[index];
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildTicketCard(
-                        context,
-                        theme,
-                        colorScheme,
-                        ticket,
-                      ),
-                    );
-                  }, childCount: _filteredTickets.length),
-                ),
+            else ...[
+              SliverToBoxAdapter(
+                child: _buildHeader(context, theme, colorScheme),
               ),
+              SliverToBoxAdapter(
+                child: _buildFilterBar(context, theme, colorScheme),
+              ),
+              if (_loadError != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Text(
+                      'Refresh failed: $_loadError',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
+              if (_filteredTickets.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _buildEmptyState(context, theme, colorScheme),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final ticket = _filteredTickets[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildTicketCard(
+                          context,
+                          theme,
+                          colorScheme,
+                          ticket,
+                        ),
+                      );
+                    }, childCount: _filteredTickets.length),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+  ) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.cloud_off_rounded, size: 52, color: colorScheme.error),
+            const SizedBox(height: 14),
+            Text(
+              'Could not load tickets',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _loadError ?? 'Please check your connection and try again.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              onPressed: () => _loadTickets(),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
+            ),
           ],
         ),
       ),
@@ -131,13 +223,13 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
     ColorScheme colorScheme,
   ) {
     final total = _tickets.length;
-
     final completed = _tickets.where((ticket) => ticket.isCompleted).length;
-
     final inProgress = _tickets
         .where(
           (ticket) =>
-              ticket.progressPercentage > 0 && ticket.progressPercentage < 100,
+              !ticket.isCompleted &&
+              ticket.progressPercentage > 0 &&
+              ticket.progressPercentage < 100,
         )
         .length;
 
@@ -183,7 +275,7 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Learn ${widget.category} through structured tickets and practical tasks.',
+              'Learn ${widget.category} through structured tickets and practical learning.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 height: 1.4,
                 color: theme.textTheme.bodyMedium?.color?.withValues(
@@ -192,12 +284,12 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            Row(
+            Wrap(
+              spacing: 24,
+              runSpacing: 12,
               children: [
                 _buildStat(context, '$total', 'Tickets'),
-                const SizedBox(width: 24),
                 _buildStat(context, '$inProgress', 'In Progress'),
-                const SizedBox(width: 24),
                 _buildStat(context, '$completed', 'Completed'),
               ],
             ),
@@ -209,7 +301,6 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
 
   Widget _buildStat(BuildContext context, String value, String label) {
     final theme = Theme.of(context);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -245,15 +336,10 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
         itemBuilder: (context, index) {
           final filter = _filters[index];
           final selected = _selectedFilter == filter;
-
           return ChoiceChip(
             label: Text(filter),
             selected: selected,
-            onSelected: (_) {
-              setState(() {
-                _selectedFilter = filter;
-              });
-            },
+            onSelected: (_) => setState(() => _selectedFilter = filter),
             selectedColor: colorScheme.primary,
             backgroundColor: theme.cardColor,
             side: BorderSide(
@@ -280,7 +366,7 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
     ColorScheme colorScheme,
     LearningTicket ticket,
   ) {
-    final progress = ticket.progressPercentage;
+    final progress = ticket.progressPercentage.clamp(0, 100);
 
     return Material(
       color: theme.cardColor,
@@ -294,12 +380,8 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
               builder: (_) => TicketDetailsScreen(ticketId: ticket.id),
             ),
           );
-
           if (!mounted) return;
-
-          setState(() {
-            _loadTickets();
-          });
+          await _loadTickets();
         },
         child: Container(
           padding: const EdgeInsets.all(16),
@@ -326,17 +408,21 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                ticket.subcategory,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w600,
+              if (ticket.subcategory.trim().isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  ticket.subcategory,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 8),
               Text(
-                ticket.description,
+                ticket.description.trim().isEmpty
+                    ? 'No description provided.'
+                    : ticket.description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -381,7 +467,7 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
               Row(
                 children: [
                   Icon(
-                    Icons.check_circle_outline_rounded,
+                    Icons.task_alt_rounded,
                     size: 16,
                     color: theme.textTheme.bodySmall?.color?.withValues(
                       alpha: 0.55,
@@ -389,7 +475,9 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    '${ticket.completedTasks}/${ticket.totalTasks} tasks',
+                    ticket.totalTasks > 0
+                        ? '${ticket.completedTasks}/${ticket.totalTasks} tasks'
+                        : 'Progress-based tracking',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.textTheme.bodySmall?.color?.withValues(
                         alpha: 0.6,
@@ -414,20 +502,15 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
   }
 
   Widget _buildPriorityChip(String priority, ColorScheme colorScheme) {
-    IconData icon;
-
-    switch (priority) {
-      case 'High':
-        icon = Icons.keyboard_double_arrow_up_rounded;
-        break;
-
-      case 'Medium':
-        icon = Icons.drag_handle_rounded;
-        break;
-
-      default:
-        icon = Icons.keyboard_double_arrow_down_rounded;
-    }
+    final normalized = priority.toLowerCase();
+    final IconData icon = normalized == 'high'
+        ? Icons.keyboard_double_arrow_up_rounded
+        : normalized == 'low'
+        ? Icons.keyboard_double_arrow_down_rounded
+        : Icons.drag_handle_rounded;
+    final label = priority.isEmpty
+        ? 'Medium'
+        : '${priority[0].toUpperCase()}${priority.substring(1).toLowerCase()}';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -441,7 +524,7 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
           Icon(icon, size: 14, color: colorScheme.primary),
           const SizedBox(width: 3),
           Text(
-            priority,
+            label,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
@@ -454,22 +537,19 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
   }
 
   Widget _buildStatusChip(LearningTicket ticket, ColorScheme colorScheme) {
-    String text;
-
-    if (ticket.isCompleted) {
-      text = 'Completed';
-    } else if (ticket.progressPercentage > 0) {
-      text = 'In Progress';
-    } else {
-      text = 'Not Started';
-    }
+    final bool completed = ticket.isCompleted;
+    final bool inProgress = !completed && ticket.progressPercentage > 0;
+    final String text = completed
+        ? 'Completed'
+        : inProgress
+        ? 'In Progress'
+        : 'Not Started';
+    final Color color = completed ? Colors.green : colorScheme.primary;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: ticket.isCompleted
-            ? Colors.green.withValues(alpha: 0.10)
-            : colorScheme.primary.withValues(alpha: 0.10),
+        color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -477,7 +557,7 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w700,
-          color: ticket.isCompleted ? Colors.green : colorScheme.primary,
+          color: color,
         ),
       ),
     );
@@ -508,7 +588,9 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'There are no tickets in this filter.',
+              _selectedFilter == 'All'
+                  ? 'There are no tickets for ${widget.category} yet.'
+                  : 'There are no tickets in this filter.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
@@ -524,16 +606,12 @@ class _CategoryTicketsScreenState extends State<CategoryTicketsScreen> {
     switch (category.toLowerCase()) {
       case 'linux':
         return Icons.terminal_rounded;
-
       case 'devops':
         return Icons.settings_suggest_rounded;
-
       case 'cloud':
         return Icons.cloud_outlined;
-
       case 'development':
         return Icons.code_rounded;
-
       default:
         return Icons.confirmation_number_outlined;
     }

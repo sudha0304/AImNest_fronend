@@ -573,6 +573,104 @@ class ApiClient {
   }
 
   // ============================================================
+  // TICKETS API
+  // ============================================================
+
+  /// Fetch tickets belonging to the authenticated user.
+  Future<Map<String, dynamic>> getTickets({required String accessToken}) async {
+    final uri = Uri.parse('$baseUrl/api/tickets');
+
+    final response = await _requestWithTokenRetry(
+      uri: uri,
+      accessToken: accessToken,
+      method: 'GET',
+      headers: const {'Accept': 'application/json'},
+    );
+
+    debugPrint('GET TICKETS STATUS: ${response.statusCode}');
+    debugPrint('GET TICKETS BODY: ${response.body}');
+
+    return _parseResponse(response);
+  }
+
+  /// Fetch one ticket by its backend ID.
+  Future<Map<String, dynamic>> getTicket({
+    required String ticketId,
+    required String accessToken,
+  }) async {
+    final uri = Uri.parse(
+      '$baseUrl/api/tickets/${Uri.encodeComponent(ticketId)}',
+    );
+
+    final response = await _requestWithTokenRetry(
+      uri: uri,
+      accessToken: accessToken,
+      method: 'GET',
+      headers: const {'Accept': 'application/json'},
+    );
+
+    debugPrint('GET TICKET STATUS: ${response.statusCode}');
+    debugPrint('GET TICKET BODY: ${response.body}');
+
+    return _parseResponse(response);
+  }
+
+  /// Update supported fields on a ticket.
+  Future<Map<String, dynamic>> updateTicket({
+    required String ticketId,
+    required String accessToken,
+    String? title,
+    String? description,
+    String? category,
+    String? difficulty,
+    String? priority,
+    String? status,
+    int? progress,
+  }) async {
+    final body = <String, dynamic>{};
+
+    if (title != null) body['title'] = title;
+    if (description != null) body['description'] = description;
+    if (category != null) body['category'] = category;
+    if (difficulty != null) body['difficulty'] = difficulty;
+    if (priority != null) body['priority'] = priority;
+    if (status != null) body['status'] = status;
+    if (progress != null) body['progress'] = progress;
+
+    if (body.isEmpty) {
+      throw ArgumentError('At least one ticket field must be provided.');
+    }
+
+    if (progress != null && (progress < 0 || progress > 100)) {
+      throw ArgumentError.value(
+        progress,
+        'progress',
+        'Progress must be between 0 and 100.',
+      );
+    }
+
+    final uri = Uri.parse(
+      '$baseUrl/api/tickets/${Uri.encodeComponent(ticketId)}',
+    );
+
+    final response = await _requestWithTokenRetry(
+      uri: uri,
+      accessToken: accessToken,
+      method: 'PATCH',
+      headers: const {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode(body),
+    );
+
+    debugPrint('UPDATE TICKET STATUS: ${response.statusCode}');
+    debugPrint('UPDATE TICKET BODY: ${response.body}');
+
+    return _parseResponse(response);
+  }
+
+  // ============================================================
 
   // AUTOMATIC ACCESS TOKEN REFRESH
 
@@ -694,6 +792,56 @@ class ApiClient {
     if (refreshedAccessToken == null) return response;
 
     // Retry the original request only once after a successful refresh.
+
+    return send(refreshedAccessToken);
+  }
+
+  /// Authenticated GET/PATCH requests with one token-refresh retry.
+  Future<http.Response> _requestWithTokenRetry({
+    required Uri uri,
+    required String accessToken,
+    required String method,
+    required Map<String, String> headers,
+    String? body,
+  }) async {
+    var tokenToUse = accessToken;
+
+    // Prefer the latest token if another request has already refreshed it.
+    final storedAccessToken = await _tokenStorage.getAccessToken();
+    if (storedAccessToken != null && storedAccessToken.isNotEmpty) {
+      tokenToUse = storedAccessToken;
+    }
+
+    Future<http.Response> send(String token) {
+      final requestHeaders = <String, String>{
+        ...headers,
+        'Authorization': 'Bearer $token',
+      };
+
+      switch (method.toUpperCase()) {
+        case 'GET':
+          return http.get(uri, headers: requestHeaders);
+        case 'PATCH':
+          return http.patch(uri, headers: requestHeaders, body: body);
+        default:
+          throw UnsupportedError('Unsupported HTTP method: $method');
+      }
+    }
+
+    var response = await send(tokenToUse);
+    if (response.statusCode != 401) return response;
+
+    // If another request refreshed the token meanwhile, try that token first.
+    final latestAccessToken = await _tokenStorage.getAccessToken();
+    if (latestAccessToken != null &&
+        latestAccessToken.isNotEmpty &&
+        latestAccessToken != tokenToUse) {
+      response = await send(latestAccessToken);
+      if (response.statusCode != 401) return response;
+    }
+
+    final refreshedAccessToken = await _refreshAccessToken();
+    if (refreshedAccessToken == null) return response;
 
     return send(refreshedAccessToken);
   }
